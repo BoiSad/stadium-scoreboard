@@ -9,9 +9,9 @@ POST {{host}}/api/matches
 Content-Type: application/json
 
 {
-  "homeTeam": "Lech Poznań",
-  "awayTeam": "Legia Warszawa",
-  "kickoffAt": "2026-12-06T17:00:00Z"
+  "homeTeam": "Crasnovia Krasne",
+  "awayTeam": "Grodziszczanka Grodzisko Dolne",
+  "kickoffAt": "2027-03-17T17:00:00Z"
 }
 
 > {%
@@ -74,25 +74,25 @@ GET {{host}}/api/matches/{{matchId}}
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": " ", "awayTeam": "Legia Warszawa", "kickoffAt": "2026-12-06T17:00:00Z" }
+{ "homeTeam": " ", "awayTeam": "Grodziszczanka Grodzisko Dolne", "kickoffAt": "2027-03-17T17:00:00Z" }
 
 ### Drużyna gra sama ze sobą → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": "Lech", "awayTeam": "lech", "kickoffAt": "2026-12-06T17:00:00Z" }
+{ "homeTeam": "Crasnovia Krasne", "awayTeam": "crasnovia krasne", "kickoffAt": "2027-03-17T17:00:00Z" }
 
 ### Brak godziny rozpoczęcia → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": "Lech", "awayTeam": "Legia" }
+{ "homeTeam": "Crasnovia Krasne", "awayTeam": "Grodziszczanka Grodzisko Dolne" }
 
 ### Niepoprawny JSON → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": "Lech",
+{ "homeTeam": "Crasnovia Krasne",
 
 ### Nieistniejący mecz → 404 Not Found
 GET {{host}}/api/matches/00000000-0000-0000-0000-000000000000
