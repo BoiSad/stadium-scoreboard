@@ -9,8 +9,10 @@ import pl.stadiumscoreboard.matches.domain.MatchStatus.FIRST_HALF
 import pl.stadiumscoreboard.matches.domain.MatchStatus.HALF_TIME
 import pl.stadiumscoreboard.matches.domain.MatchStatus.SCHEDULED
 import pl.stadiumscoreboard.matches.domain.MatchStatus.SECOND_HALF
+import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class MatchSpec : FunSpec({
 
@@ -202,6 +204,33 @@ class MatchSpec : FunSpec({
         listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
             test("poza grą nie da się ogłosić doliczonego czasu ($status)") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).announceAddedTime(Period.FIRST_HALF, 2) }
+            }
+        }
+    }
+
+    context("gol") {
+        test("w trakcie gry gol dostaje minutę z zegara meczu") {
+            val time = MutableClock(KICKOFF)
+            val match = aMatch().startPeriod(time.instant())
+            time.advanceBy(22.minutes + 10.seconds)
+            val eventId = UUID.randomUUID()
+
+            val goal = match.scoreGoal(eventId, TeamSide.AWAY, time.instant())
+
+            goal shouldBe Goal(
+                id = eventId,
+                matchId = match.id,
+                team = TeamSide.AWAY,
+                occurredAt = time.instant(),
+                matchMinute = "23'",
+            )
+        }
+
+        listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
+            test("poza grą nie da się strzelić gola ($status)") {
+                shouldThrow<IllegalStatusTransitionException> {
+                    aMatch(status).scoreGoal(UUID.randomUUID(), TeamSide.HOME, now)
+                }
             }
         }
     }

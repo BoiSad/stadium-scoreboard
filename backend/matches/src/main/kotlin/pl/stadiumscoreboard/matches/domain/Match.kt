@@ -98,6 +98,12 @@ data class Match(
         return copy(addedMinutes = addedMinutes + (period to minutes))
     }
 
+    /** Tworzy zdarzenie gola. Gol jest możliwy tylko w trakcie gry; minutę wylicza zegar meczu. */
+    fun scoreGoal(eventId: UUID, team: TeamSide, now: Instant): Goal {
+        checkInPlay("gol")
+        return Goal(id = eventId, matchId = id, team = team, occurredAt = now, matchMinute = matchMinute(this, now))
+    }
+
     private fun checkInPlay(action: String) {
         if (!status.isInPlay) throw IllegalStatusTransitionException(status, action)
     }
