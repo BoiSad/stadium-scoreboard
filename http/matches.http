@@ -10,7 +10,7 @@ Content-Type: application/json
 
 {
   "homeTeam": "Crasnovia Krasne",
-  "awayTeam": "Grodziszczanka Grodzisko Dolne",
+  "awayTeam": "Goście",
   "kickoffAt": "2027-03-17T17:00:00Z"
 }
 
@@ -74,7 +74,7 @@ GET {{host}}/api/matches/{{matchId}}
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": " ", "awayTeam": "Grodziszczanka Grodzisko Dolne", "kickoffAt": "2027-03-17T17:00:00Z" }
+{ "homeTeam": " ", "awayTeam": "Goście", "kickoffAt": "2027-03-17T17:00:00Z" }
 
 ### Drużyna gra sama ze sobą → 400 Bad Request
 POST {{host}}/api/matches
@@ -86,7 +86,7 @@ Content-Type: application/json
 POST {{host}}/api/matches
 Content-Type: application/json
 
-{ "homeTeam": "Crasnovia Krasne", "awayTeam": "Grodziszczanka Grodzisko Dolne" }
+{ "homeTeam": "Crasnovia Krasne", "awayTeam": "Goście" }
 
 ### Niepoprawny JSON → 400 Bad Request
 POST {{host}}/api/matches
