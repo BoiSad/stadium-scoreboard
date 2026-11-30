@@ -1,0 +1,125 @@
+### Plik dla klienta HTTP w IntelliJ: kliknij ▶ obok żądania, żeby je wysłać.
+### Uruchom najpierw aplikację (ScoreboardApplication). Żądania wykonuj od góry do dołu:
+### pierwsze zapamiętuje id meczu w zmiennej {{matchId}}, a kolejne z niej korzystają.
+
+@host = http://localhost:8080
+
+### 1. Utwórz mecz → 201 Created, nagłówek Location
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{
+  "homeTeam": "Lech Poznań",
+  "awayTeam": "Legia Warszawa",
+  "kickoffAt": "2026-12-06T17:00:00Z"
+}
+
+> {%
+    client.global.set("matchId", response.body.id);
+    client.test("201 Created", () => client.assert(response.status === 201));
+%}
+
+### 2. Szczegóły meczu → 200, wynik 0:0, zegar 00:00
+GET {{host}}/api/matches/{{matchId}}
+
+### 3. Lista meczów, strona 0 po 20 → 200
+GET {{host}}/api/matches?page=0&size=20
+
+### 4. Start I połowy → 200, status FIRST_HALF
+POST {{host}}/api/matches/{{matchId}}/start-period
+
+### 5. Gol gospodarzy → 201 Created. Stałe id, żeby pokazać idempotencję w kroku 6.
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01",
+  "team": "HOME"
+}
+
+### 6. To samo żądanie jeszcze raz (np. podwójne kliknięcie) → 200 OK, gol się NIE dubluje
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01",
+  "team": "HOME"
+}
+
+### 7. Gol gości z losowym id → 201 Created
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "{{$random.uuid}}",
+  "team": "AWAY"
+}
+
+### 8. Koniec I połowy → 200, status HALF_TIME
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### 9. Start II połowy → 200, status SECOND_HALF, zegar od 45:00
+POST {{host}}/api/matches/{{matchId}}/start-period
+
+### 10. Koniec meczu → 200, status FINISHED, wynik 1:1
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### 11. Stan końcowy
+GET {{host}}/api/matches/{{matchId}}
+
+
+######################## Błędne żądania: żadne nie zwraca 500 ########################
+
+### Pusta nazwa drużyny → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": " ", "awayTeam": "Legia Warszawa", "kickoffAt": "2026-12-06T17:00:00Z" }
+
+### Drużyna gra sama ze sobą → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Lech", "awayTeam": "lech", "kickoffAt": "2026-12-06T17:00:00Z" }
+
+### Brak godziny rozpoczęcia → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Lech", "awayTeam": "Legia" }
+
+### Niepoprawny JSON → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Lech",
+
+### Nieistniejący mecz → 404 Not Found
+GET {{host}}/api/matches/00000000-0000-0000-0000-000000000000
+
+### Id, które nie jest UUID → 400 Bad Request
+GET {{host}}/api/matches/abc
+
+### Za duża strona → 400 Bad Request
+GET {{host}}/api/matches?size=1000
+
+### Koniec połowy w zakończonym meczu → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### Gol po końcu meczu → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "{{$random.uuid}}", "team": "HOME" }
+
+### To samo id gola z inną drużyną → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01", "team": "AWAY" }
+
+### Nieznana drużyna → 400 Bad Request
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "{{$random.uuid}}", "team": "SPECTATORS" }
