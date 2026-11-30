@@ -1,0 +1,114 @@
+package pl.stadiumscoreboard.matches.adapter.inbound.web
+
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
+import pl.stadiumscoreboard.common.application.ResultPage
+import pl.stadiumscoreboard.matches.application.MatchView
+import pl.stadiumscoreboard.matches.domain.Goal
+import pl.stadiumscoreboard.matches.domain.MatchStatus
+import pl.stadiumscoreboard.matches.domain.Period
+import pl.stadiumscoreboard.matches.domain.TeamSide
+import java.time.Instant
+import java.util.UUID
+
+/*
+ * Kontrakt API jest oddzielony od domeny: zmiana nazwy pola w domenie nie zmienia JSON-a,
+ * a w JSON-ie są tylko te dane, które chcemy pokazać.
+ */
+
+data class CreateMatchRequest(
+    @field:NotBlank @field:Size(max = 100)
+    val homeTeam: String,
+    @field:NotBlank @field:Size(max = 100)
+    val awayTeam: String,
+    val kickoffAt: Instant,
+    @field:Min(1) @field:Max(60)
+    val periodLengthMinutes: Int = 45,
+)
+
+data class RecordGoalRequest(
+    /** Nadaje klient (np. `crypto.randomUUID()`), dzięki czemu ponowienie żądania nie doda drugiego gola. */
+    val id: UUID,
+    val team: TeamSide,
+)
+
+data class MatchResponse(
+    val id: UUID,
+    val homeTeam: String,
+    val awayTeam: String,
+    val kickoffAt: Instant,
+    val periodLengthMinutes: Long,
+    val status: MatchStatus,
+    val score: ScoreResponse,
+    val clock: ClockResponse,
+    val addedMinutes: Map<Period, Int>,
+) {
+    companion object {
+        fun from(view: MatchView): MatchResponse {
+            val match = view.match
+            return MatchResponse(
+                id = match.id,
+                homeTeam = match.homeTeam,
+                awayTeam = match.awayTeam,
+                kickoffAt = match.kickoffAt,
+                periodLengthMinutes = match.periodLength.inWholeMinutes,
+                status = match.status,
+                score = ScoreResponse(home = view.score.home, away = view.score.away),
+                clock = ClockResponse(
+                    running = match.clock.running,
+                    displayTime = view.displayTime,
+                    elapsedSeconds = match.clock.elapsed(view.calculatedAt).inWholeSeconds,
+                    calculatedAt = view.calculatedAt,
+                ),
+                addedMinutes = match.addedMinutes,
+            )
+        }
+    }
+}
+
+data class ScoreResponse(val home: Int, val away: Int)
+
+data class ClockResponse(
+    val running: Boolean,
+    val displayTime: String,
+    val elapsedSeconds: Long,
+    val calculatedAt: Instant,
+)
+
+data class GoalResponse(
+    val id: UUID,
+    val matchId: UUID,
+    val team: TeamSide,
+    val matchMinute: String,
+    val occurredAt: Instant,
+) {
+    companion object {
+        fun from(goal: Goal) = GoalResponse(
+            id = goal.id,
+            matchId = goal.matchId,
+            team = goal.team,
+            matchMinute = goal.matchMinute,
+            occurredAt = goal.occurredAt,
+        )
+    }
+}
+
+data class PageResponse<T>(
+    val items: List<T>,
+    val page: Int,
+    val size: Int,
+    val totalItems: Long,
+    val totalPages: Long,
+) {
+    companion object {
+        fun <T> from(page: ResultPage<T>) = PageResponse(
+            items = page.items,
+            page = page.page,
+            size = page.size,
+            totalItems = page.totalItems,
+            totalPages = page.totalPages,
+        )
+    }
+}

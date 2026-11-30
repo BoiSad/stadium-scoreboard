@@ -1,0 +1,144 @@
+package pl.stadiumscoreboard.matches.application
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchEventRepository
+import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchRepository
+import pl.stadiumscoreboard.matches.domain.IllegalStatusTransitionException
+import pl.stadiumscoreboard.matches.domain.MatchStatus
+import pl.stadiumscoreboard.matches.domain.MutableClock
+import pl.stadiumscoreboard.matches.domain.Score
+import pl.stadiumscoreboard.matches.domain.TeamSide
+import java.time.Instant
+import java.util.UUID
+import kotlin.time.Duration.Companion.minutes
+
+class MatchServiceSpec : FunSpec({
+
+    val kickoff = Instant.parse("2026-12-06T17:00:00Z")
+    lateinit var time: MutableClock
+    lateinit var service: MatchService
+
+    beforeTest {
+        time = MutableClock(kickoff)
+        service = MatchService(InMemoryMatchRepository(), InMemoryMatchEventRepository(), time)
+    }
+
+    fun createMatch(kickoffAt: Instant = kickoff) =
+        service.create("Lech Poznań", "Legia Warszawa", kickoffAt, 45.minutes).match.id
+
+    test("utworzony mecz jest zaplanowany i ma wynik 0:0") {
+        val view = service.get(createMatch())
+
+        view.match.status shouldBe MatchStatus.SCHEDULED
+        view.score shouldBe Score.ZERO
+        view.displayTime shouldBe "00:00"
+    }
+
+    test("nazwy drużyn są zapisywane bez spacji na brzegach") {
+        val view = service.create("  Lech Poznań ", " Legia Warszawa", kickoff, 45.minutes)
+
+        view.match.homeTeam shouldBe "Lech Poznań"
+        view.match.awayTeam shouldBe "Legia Warszawa"
+    }
+
+    test("nieistniejący mecz rzuca MatchNotFoundException") {
+        shouldThrow<MatchNotFoundException> { service.get(UUID.randomUUID()) }
+    }
+
+    test("cały mecz: start, gole, przerwa, II połowa, koniec") {
+        val matchId = createMatch()
+
+        service.startPeriod(matchId)
+        time.advanceBy(12.minutes)
+        service.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME).goal.matchMinute shouldBe "13'"
+        time.advanceBy(35.minutes)
+        service.endPeriod(matchId).match.status shouldBe MatchStatus.HALF_TIME
+        time.advanceBy(15.minutes)
+        service.startPeriod(matchId)
+        time.advanceBy(30.minutes)
+        service.recordGoal(matchId, UUID.randomUUID(), TeamSide.AWAY).goal.matchMinute shouldBe "76'"
+        service.get(matchId).displayTime shouldBe "75:00"
+        time.advanceBy(16.minutes)
+
+        val finished = service.endPeriod(matchId)
+
+        finished.match.status shouldBe MatchStatus.FINISHED
+        finished.score shouldBe Score(home = 1, away = 1)
+    }
+
+    test("gol poza grą jest odrzucany") {
+        val matchId = createMatch()
+
+        shouldThrow<IllegalStatusTransitionException> { service.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME) }
+    }
+
+    context("idempotencja gola") {
+        test("ponowienie tego samego gola nie dodaje drugiego") {
+            val matchId = createMatch()
+            service.startPeriod(matchId)
+            val eventId = UUID.randomUUID()
+
+            val first = service.recordGoal(matchId, eventId, TeamSide.HOME)
+            val repeated = service.recordGoal(matchId, eventId, TeamSide.HOME)
+
+            first.created shouldBe true
+            repeated.created shouldBe false
+            repeated.goal shouldBe first.goal
+            service.get(matchId).score shouldBe Score(home = 1, away = 0)
+        }
+
+        test("ponowienie działa także po końcu połowy") {
+            val matchId = createMatch()
+            service.startPeriod(matchId)
+            val eventId = UUID.randomUUID()
+            service.recordGoal(matchId, eventId, TeamSide.HOME)
+            service.endPeriod(matchId)
+
+            service.recordGoal(matchId, eventId, TeamSide.HOME).created shouldBe false
+        }
+
+        test("to samo id z inną drużyną to konflikt") {
+            val matchId = createMatch()
+            service.startPeriod(matchId)
+            val eventId = UUID.randomUUID()
+            service.recordGoal(matchId, eventId, TeamSide.HOME)
+
+            shouldThrow<EventIdConflictException> { service.recordGoal(matchId, eventId, TeamSide.AWAY) }
+        }
+
+        test("to samo id w innym meczu to konflikt") {
+            val firstMatch = createMatch()
+            val secondMatch = createMatch()
+            service.startPeriod(firstMatch)
+            service.startPeriod(secondMatch)
+            val eventId = UUID.randomUUID()
+            service.recordGoal(firstMatch, eventId, TeamSide.HOME)
+
+            shouldThrow<EventIdConflictException> { service.recordGoal(secondMatch, eventId, TeamSide.HOME) }
+        }
+    }
+
+    context("lista meczów") {
+        test("mecze są posortowane po godzinie rozpoczęcia i podzielone na strony") {
+            val late = createMatch(kickoff.plusSeconds(7200))
+            val early = createMatch(kickoff)
+            val middle = createMatch(kickoff.plusSeconds(3600))
+
+            val firstPage = service.list(page = 0, size = 2)
+            val secondPage = service.list(page = 1, size = 2)
+
+            firstPage.items.map { it.match.id } shouldBe listOf(early, middle)
+            secondPage.items.map { it.match.id } shouldBe listOf(late)
+            firstPage.totalItems shouldBe 3
+            firstPage.totalPages shouldBe 2
+        }
+
+        test("strona poza zakresem jest pusta") {
+            createMatch()
+
+            service.list(page = 5, size = 20).items shouldBe emptyList()
+        }
+    }
+})

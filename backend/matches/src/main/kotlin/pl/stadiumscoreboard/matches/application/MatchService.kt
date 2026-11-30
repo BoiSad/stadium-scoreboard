@@ -1,0 +1,83 @@
+package pl.stadiumscoreboard.matches.application
+
+import org.springframework.stereotype.Service
+import pl.stadiumscoreboard.common.application.ResultPage
+import pl.stadiumscoreboard.matches.domain.Goal
+import pl.stadiumscoreboard.matches.domain.Match
+import pl.stadiumscoreboard.matches.domain.MatchEvent
+import pl.stadiumscoreboard.matches.domain.TeamSide
+import pl.stadiumscoreboard.matches.domain.displayTime
+import pl.stadiumscoreboard.matches.domain.score
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
+import kotlin.time.Duration
+
+/**
+ * Przypadki użycia meczu. Serwis nie zna HTTP ani bazy: dostaje porty i [Clock] przez konstruktor,
+ * a Spring wstrzykuje ich implementacje. „Teraz” pobiera raz na operację i przekazuje do domeny.
+ */
+@Service
+class MatchService(
+    private val matches: MatchRepository,
+    private val events: MatchEventRepository,
+    private val clock: Clock,
+) {
+
+    fun create(homeTeam: String, awayTeam: String, kickoffAt: Instant, periodLength: Duration): MatchView {
+        val match = Match(
+            id = UUID.randomUUID(),
+            homeTeam = homeTeam.trim(),
+            awayTeam = awayTeam.trim(),
+            kickoffAt = kickoffAt,
+            periodLength = periodLength,
+        )
+        return view(matches.save(match), clock.instant())
+    }
+
+    fun list(page: Int, size: Int): ResultPage<MatchView> {
+        val now = clock.instant()
+        return matches.findPage(page, size).map { view(it, now) }
+    }
+
+    fun get(matchId: UUID): MatchView = view(findMatch(matchId), clock.instant())
+
+    fun startPeriod(matchId: UUID): MatchView = change(matchId) { match, now -> match.startPeriod(now) }
+
+    fun endPeriod(matchId: UUID): MatchView = change(matchId) { match, now -> match.endPeriod(now) }
+
+    /**
+     * Rejestruje gola z `id` nadanym przez klienta. Ponowienie tego samego żądania (np. po zerwanym
+     * połączeniu albo podwójnym kliknięciu) zwraca zapisany wcześniej gol, zamiast dodać drugi.
+     */
+    fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal {
+        val match = findMatch(matchId)
+        events.findById(eventId)?.let { existing -> return sameGoalOrConflict(existing, matchId, team) }
+
+        val goal = match.scoreGoal(eventId, team, clock.instant())
+        val existing = events.saveIfAbsent(goal) ?: return RecordedGoal(goal, created = true)
+        return sameGoalOrConflict(existing, matchId, team)
+    }
+
+    private fun change(matchId: UUID, operation: (Match, Instant) -> Match): MatchView {
+        val now = clock.instant()
+        val changed = operation(findMatch(matchId), now)
+        return view(matches.save(changed), now)
+    }
+
+    private fun sameGoalOrConflict(existing: MatchEvent, matchId: UUID, team: TeamSide): RecordedGoal {
+        if (existing is Goal && existing.matchId == matchId && existing.team == team) {
+            return RecordedGoal(existing, created = false)
+        }
+        throw EventIdConflictException(existing.id)
+    }
+
+    private fun findMatch(matchId: UUID): Match = matches.findById(matchId) ?: throw MatchNotFoundException(matchId)
+
+    private fun view(match: Match, now: Instant) = MatchView(
+        match = match,
+        score = score(events.findByMatchId(match.id)),
+        displayTime = displayTime(match, now),
+        calculatedAt = now,
+    )
+}
