@@ -1,6 +1,6 @@
 package pl.stadiumscoreboard.sponsors.domain
 
-import pl.stadiumscoreboard.common.domain.DomainException
+import pl.stadiumscoreboard.common.domain.InvalidValueException
 import java.util.UUID
 
 data class Sponsor(
@@ -24,7 +24,7 @@ data class Sponsor(
     }
 }
 
-class InvalidSponsorException(message: String) : DomainException(message)
+class InvalidSponsorException(message: String) : InvalidValueException(message)
 
 /** Sponsorzy do rotacji na ekranie: tylko aktywni, po pozycji, a przy tej samej pozycji po nazwie. */
 fun activeSponsorsInDisplayOrder(sponsors: List<Sponsor>): List<Sponsor> =
