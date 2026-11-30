@@ -36,7 +36,7 @@ class MatchSpec : FunSpec({
         }
 
         test("drużyna nie może grać sama ze sobą, bez względu na wielkość liter i spacje") {
-            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Lech", awayTeam = " lech ") }
+            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Crasnovia Krasne", awayTeam = " crasnovia krasne ") }
         }
 
         test("długość połowy musi być dodatnia") {

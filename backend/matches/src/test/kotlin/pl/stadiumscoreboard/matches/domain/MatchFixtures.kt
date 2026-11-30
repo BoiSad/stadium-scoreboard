@@ -9,8 +9,8 @@ val KICKOFF: Instant = Instant.parse("2026-12-06T17:00:00Z")
 /** Mecz w danym statusie. W trakcie połowy zegar chodzi od [KICKOFF]. */
 fun aMatch(status: MatchStatus = MatchStatus.SCHEDULED): Match = Match(
     id = MATCH_ID,
-    homeTeam = "Lech Poznań",
-    awayTeam = "Legia Warszawa",
+    homeTeam = "Crasnovia Krasne",
+    awayTeam = "Goście",
     kickoffAt = KICKOFF,
     status = status,
     clock = if (status.isInPlay) MatchClock.startedAt(KICKOFF) else MatchClock.STOPPED,

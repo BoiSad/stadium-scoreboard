@@ -46,7 +46,7 @@ class MatchApiSpec : FunSpec() {
 
     private val mockMvc: MockMvc by lazy { MockMvcBuilders.webAppContextSetup(context).build() }
 
-    private fun createMatch(body: String = """{"homeTeam":"Lech Poznań","awayTeam":"Legia Warszawa","kickoffAt":"2026-12-06T17:00:00Z"}""") =
+    private fun createMatch(body: String = """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z"}""") =
         mockMvc.post("/api/matches") {
             contentType = MediaType.APPLICATION_JSON
             content = body
@@ -83,11 +83,11 @@ class MatchApiSpec : FunSpec() {
             }
 
             listOf(
-                "pusta nazwa drużyny" to """{"homeTeam":" ","awayTeam":"Legia","kickoffAt":"2026-12-06T17:00:00Z"}""",
-                "drużyna gra sama ze sobą" to """{"homeTeam":"Lech","awayTeam":"lech","kickoffAt":"2026-12-06T17:00:00Z"}""",
-                "brak godziny rozpoczęcia" to """{"homeTeam":"Lech","awayTeam":"Legia"}""",
-                "zła data" to """{"homeTeam":"Lech","awayTeam":"Legia","kickoffAt":"jutro"}""",
-                "połowa 0 minut" to """{"homeTeam":"Lech","awayTeam":"Legia","kickoffAt":"2026-12-06T17:00:00Z","periodLengthMinutes":0}""",
+                "pusta nazwa drużyny" to """{"homeTeam":" ","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z"}""",
+                "drużyna gra sama ze sobą" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"crasnovia krasne","kickoffAt":"2026-12-06T17:00:00Z"}""",
+                "brak godziny rozpoczęcia" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście"}""",
+                "zła data" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"jutro"}""",
+                "połowa 0 minut" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z","periodLengthMinutes":0}""",
                 "niepoprawny JSON" to """{"homeTeam":""",
             ).forEach { (case, body) ->
                 test("400 Bad Request: $case") {
@@ -103,7 +103,7 @@ class MatchApiSpec : FunSpec() {
                 mockMvc.get("/api/matches/$matchId").andExpect {
                     status { isOk() }
                     jsonPath("$.id") { value(matchId) }
-                    jsonPath("$.homeTeam") { value("Lech Poznań") }
+                    jsonPath("$.homeTeam") { value("Crasnovia Krasne") }
                 }
             }
 

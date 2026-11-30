@@ -26,7 +26,7 @@ class MatchServiceSpec : FunSpec({
     }
 
     fun createMatch(kickoffAt: Instant = kickoff) =
-        service.create("Lech Poznań", "Legia Warszawa", kickoffAt, 45.minutes).match.id
+        service.create("Crasnovia Krasne", "Goście", kickoffAt, 45.minutes).match.id
 
     test("utworzony mecz jest zaplanowany i ma wynik 0:0") {
         val view = service.get(createMatch())
@@ -37,10 +37,10 @@ class MatchServiceSpec : FunSpec({
     }
 
     test("nazwy drużyn są zapisywane bez spacji na brzegach") {
-        val view = service.create("  Lech Poznań ", " Legia Warszawa", kickoff, 45.minutes)
+        val view = service.create("  Crasnovia Krasne ", " Goście", kickoff, 45.minutes)
 
-        view.match.homeTeam shouldBe "Lech Poznań"
-        view.match.awayTeam shouldBe "Legia Warszawa"
+        view.match.homeTeam shouldBe "Crasnovia Krasne"
+        view.match.awayTeam shouldBe "Goście"
     }
 
     test("nieistniejący mecz rzuca MatchNotFoundException") {
