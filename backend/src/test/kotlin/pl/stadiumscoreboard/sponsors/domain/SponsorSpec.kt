@@ -17,26 +17,26 @@ private fun aSponsor(name: String, position: Int = 0, active: Boolean = true) = 
 
 class SponsorSpec : FunSpec({
 
-    context("walidacja sponsora") {
-        test("pusta nazwa jest odrzucana") {
+    context("sponsor validation") {
+        test("a blank name is rejected") {
             shouldThrow<InvalidSponsorException> { aSponsor(name = " ") }
         }
 
-        test("czas wyświetlania musi być dodatni") {
+        test("display time must be positive") {
             shouldThrow<InvalidSponsorException> { aSponsor(name = "Orlen").copy(displaySeconds = 0) }
         }
 
-        test("pozycja nie może być ujemna") {
+        test("position must not be negative") {
             shouldThrow<InvalidSponsorException> { aSponsor(name = "Orlen", position = -1) }
         }
     }
 
-    context("aktywni sponsorzy w kolejności wyświetlania") {
-        test("pusta lista daje pustą listę") {
+    context("active sponsors in display order") {
+        test("an empty list gives an empty list") {
             activeSponsorsInDisplayOrder(emptyList()).shouldBeEmpty()
         }
 
-        test("nieaktywni sponsorzy są pomijani") {
+        test("inactive sponsors are skipped") {
             val sponsors = listOf(
                 aSponsor(name = "Orlen"),
                 aSponsor(name = "PZU", active = false),
@@ -45,7 +45,7 @@ class SponsorSpec : FunSpec({
             activeSponsorsInDisplayOrder(sponsors).map { it.name } shouldBe listOf("Orlen")
         }
 
-        test("sponsorzy są posortowani po pozycji") {
+        test("sponsors are sorted by position") {
             val sponsors = listOf(
                 aSponsor(name = "A", position = 3),
                 aSponsor(name = "B", position = 1),
@@ -55,7 +55,7 @@ class SponsorSpec : FunSpec({
             activeSponsorsInDisplayOrder(sponsors).map { it.name } shouldBe listOf("B", "C", "A")
         }
 
-        test("przy tej samej pozycji decyduje nazwa") {
+        test("name decides for equal positions") {
             val sponsors = listOf(
                 aSponsor(name = "Żabka", position = 1),
                 aSponsor(name = "Allegro", position = 1),
@@ -65,7 +65,7 @@ class SponsorSpec : FunSpec({
             activeSponsorsInDisplayOrder(sponsors).map { it.name } shouldBe listOf("Orlen", "Allegro", "Żabka")
         }
 
-        test("oryginalna lista się nie zmienia") {
+        test("the original list is not changed") {
             val sponsors = listOf(aSponsor(name = "B", position = 2), aSponsor(name = "A", position = 1))
 
             activeSponsorsInDisplayOrder(sponsors)

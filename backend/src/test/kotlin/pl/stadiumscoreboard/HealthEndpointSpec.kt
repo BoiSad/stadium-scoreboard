@@ -17,7 +17,7 @@ class HealthEndpointSpec : FunSpec() {
     private lateinit var context: WebApplicationContext
 
     init {
-        test("GET /actuator/health zwraca status UP") {
+        test("GET /actuator/health returns status UP") {
             val mockMvc = MockMvcBuilders.webAppContextSetup(context).build()
 
             mockMvc.get("/actuator/health").andExpect {

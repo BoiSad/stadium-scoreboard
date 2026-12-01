@@ -1,29 +1,29 @@
 Closes #
 
-## Co zrobiłem
+## What I did
 
-<!-- Krótko: jakie zmiany i dlaczego. -->
+<!-- Briefly: what changed and why. -->
 
-## Jak to sprawdzić
+## How to verify
 
-<!-- Komendy i kroki, które reviewer może wykonać u siebie. -->
+<!-- Commands and steps the reviewer can run locally. -->
 
 ```bash
 ./gradlew build
 ```
 
-## Odpowiedzi na pytania na review
+## Answers to the review questions
 
-<!-- Skopiuj pytania z sekcji etapu w README i odpowiedz na każde. -->
+<!-- Copy the questions from the stage section in the README and answer each one. -->
 
-## Czego nie jestem pewien
+## What I'm not sure about
 
-<!-- Śmiało pisz, to nie jest egzamin. -->
+<!-- Feel free to write — this is not an exam. -->
 
-## Zanim oznaczę PR jako gotowy
+## Before marking the PR as ready
 
-- [ ] `./gradlew build` przechodzi lokalnie (od etapu z frontendem także `npm run build` i testy frontendu).
-- [ ] Nowa logika ma testy.
-- [ ] Brak zakomentowanego kodu, `println` i plików IDE w repo.
-- [ ] Nazwy klas, funkcji i zmiennych są czytelne bez komentarza.
-- [ ] Przejrzałem własny diff na GitHubie linijka po linijce.
+- [ ] `./gradlew build` passes locally (from the frontend stage on, also `npm run build` and frontend tests).
+- [ ] New logic has tests.
+- [ ] No commented-out code, `println` or IDE files in the repo.
+- [ ] Class, function and variable names are clear without comments.
+- [ ] I reviewed my own diff on GitHub line by line.

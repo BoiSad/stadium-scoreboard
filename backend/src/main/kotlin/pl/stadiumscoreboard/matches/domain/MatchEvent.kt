@@ -4,8 +4,8 @@ import java.time.Instant
 import java.util.UUID
 
 /**
- * Zdarzenie w meczu. Zdarzeń nigdy nie usuwamy: pomyłkę naprawia nowe zdarzenie (cofnięcie).
- * `id` nadaje klient, więc ponowne wysłanie tego samego zdarzenia nie zdubluje gola.
+ * Something that happened in a match. Events are never deleted: a mistake is fixed by a new event (a reversal).
+ * The `id` is assigned by the client, so sending the same event again does not create a duplicate goal.
  */
 sealed interface MatchEvent {
     val id: UUID

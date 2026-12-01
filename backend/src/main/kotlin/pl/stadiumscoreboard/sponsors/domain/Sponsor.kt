@@ -13,20 +13,20 @@ data class Sponsor(
 ) {
     init {
         if (name.isBlank()) {
-            throw InvalidSponsorException("Nazwa sponsora nie może być pusta")
+            throw InvalidSponsorException("Sponsor name must not be blank")
         }
         if (displaySeconds <= 0) {
-            throw InvalidSponsorException("Czas wyświetlania musi być dodatni, podano: $displaySeconds s")
+            throw InvalidSponsorException("Display time must be positive, was: $displaySeconds s")
         }
         if (position < 0) {
-            throw InvalidSponsorException("Pozycja nie może być ujemna, podano: $position")
+            throw InvalidSponsorException("Position must not be negative, was: $position")
         }
     }
 }
 
 class InvalidSponsorException(message: String) : DomainException(message)
 
-/** Sponsorzy do rotacji na ekranie: tylko aktywni, po pozycji, a przy tej samej pozycji po nazwie. */
+/** Sponsors for the screen rotation: active only, ordered by position, then by name for equal positions. */
 fun activeSponsorsInDisplayOrder(sponsors: List<Sponsor>): List<Sponsor> =
     sponsors
         .filter { it.active }

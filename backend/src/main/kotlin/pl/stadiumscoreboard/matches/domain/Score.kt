@@ -10,11 +10,11 @@ data class Score(val home: Int, val away: Int) {
 }
 
 /**
- * Liczy wynik z listy zdarzeń meczu. Gol cofnięty przez [GoalReversal] się nie liczy.
+ * Calculates the score from the match events. A goal reversed by a [GoalReversal] does not count.
  *
- * Zdarzenia trafiają do listy dopiero po walidacji, więc niespójna lista (cofnięcie
- * nieistniejącego gola, podwójne cofnięcie, cofnięcie z inną drużyną) oznacza błąd w systemie.
- * Wtedy rzucamy wyjątek, zamiast po cichu pokazać na telebimie zły wynik.
+ * Events are stored only after validation, so an inconsistent list (reversing a missing goal,
+ * reversing a goal twice, a reversal for the other team) means a bug in the system.
+ * In that case we throw instead of silently showing a wrong score on the screen.
  */
 fun score(events: List<MatchEvent>): Score {
     val goalsById = events.filterIsInstance<Goal>().associateBy { it.id }
@@ -35,12 +35,12 @@ fun score(events: List<MatchEvent>): Score {
 private fun checkReversalMatchesGoal(reversal: GoalReversal, reversedGoal: Goal?) {
     if (reversedGoal == null) {
         throw InconsistentMatchEventsException(
-            "Cofnięcie ${reversal.id} wskazuje na gola ${reversal.reversedGoalId}, którego nie ma w meczu",
+            "Reversal ${reversal.id} points to goal ${reversal.reversedGoalId}, which does not exist in this match",
         )
     }
     if (reversedGoal.team != reversal.team) {
         throw InconsistentMatchEventsException(
-            "Cofnięcie ${reversal.id} dotyczy drużyny ${reversal.team}, a gol ${reversedGoal.id} padł dla ${reversedGoal.team}",
+            "Reversal ${reversal.id} is for ${reversal.team}, but goal ${reversedGoal.id} was scored by ${reversedGoal.team}",
         )
     }
 }
@@ -53,6 +53,6 @@ private fun checkNoGoalReversedTwice(reversals: List<GoalReversal>) {
         .keys
 
     if (goalIdsReversedTwice.isNotEmpty()) {
-        throw InconsistentMatchEventsException("Gol cofnięty więcej niż raz: ${goalIdsReversedTwice.joinToString()}")
+        throw InconsistentMatchEventsException("Goals reversed more than once: ${goalIdsReversedTwice.joinToString()}")
     }
 }

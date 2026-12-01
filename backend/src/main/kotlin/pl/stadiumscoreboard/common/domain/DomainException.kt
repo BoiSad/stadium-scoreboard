@@ -1,7 +1,7 @@
 package pl.stadiumscoreboard.common.domain
 
 /**
- * Naruszenie reguły biznesowej, np. niedozwolone przejście statusu meczu.
- * Warstwa web zamieni takie wyjątki na odpowiedzi 4xx, a nie 500.
+ * A violated business rule, e.g. an illegal match status transition.
+ * The web layer will translate these exceptions into 4xx responses instead of 500.
  */
 abstract class DomainException(message: String) : RuntimeException(message)

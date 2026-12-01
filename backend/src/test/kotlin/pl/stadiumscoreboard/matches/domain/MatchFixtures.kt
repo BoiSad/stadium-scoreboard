@@ -8,8 +8,8 @@ private val KICKOFF: Instant = Instant.parse("2026-12-06T18:00:00Z")
 
 fun aMatch(status: MatchStatus = MatchStatus.SCHEDULED): Match = Match(
     id = MATCH_ID,
-    homeTeam = "Lech Poznań",
-    awayTeam = "Legia Warszawa",
+    homeTeam = "Crasnovia Krasne",
+    awayTeam = "Goście",
     kickoffAt = KICKOFF,
     status = status,
 )

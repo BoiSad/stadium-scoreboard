@@ -13,32 +13,32 @@ import kotlin.time.Duration.Companion.minutes
 
 class MatchSpec : FunSpec({
 
-    context("tworzenie meczu") {
-        test("nowy mecz jest zaplanowany i ma połowy po 45 minut") {
+    context("creating a match") {
+        test("a new match is scheduled and has 45-minute halves") {
             val match = aMatch()
 
             match.status shouldBe SCHEDULED
             match.periodLength shouldBe 45.minutes
         }
 
-        test("można ustawić krótsze połowy, np. dla juniorów") {
+        test("shorter halves can be set, e.g. for youth matches") {
             aMatch().copy(periodLength = 40.minutes).periodLength shouldBe 40.minutes
         }
 
-        test("pusta nazwa drużyny jest odrzucana") {
+        test("a blank team name is rejected") {
             shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "  ") }
         }
 
-        test("drużyna nie może grać sama ze sobą, bez względu na wielkość liter i spacje") {
-            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Lech", awayTeam = " lech ") }
+        test("a team cannot play against itself, regardless of case and spaces") {
+            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Crasnovia Krasne", awayTeam = " crasnovia krasne ") }
         }
 
-        test("długość połowy musi być dodatnia") {
+        test("period length must be positive") {
             shouldThrow<InvalidMatchException> { aMatch().copy(periodLength = Duration.ZERO) }
         }
     }
 
-    context("poprawny przebieg meczu") {
+    context("regular match flow") {
         test("SCHEDULED → FIRST_HALF → HALF_TIME → SECOND_HALF → FINISHED") {
             val scheduled = aMatch()
             val firstHalf = scheduled.startPeriod()
@@ -50,12 +50,12 @@ class MatchSpec : FunSpec({
                 listOf(SCHEDULED, FIRST_HALF, HALF_TIME, SECOND_HALF, FINISHED)
         }
 
-        test("startFirstHalf i startSecondHalf działają jak startPeriod") {
+        test("startFirstHalf and startSecondHalf work like startPeriod") {
             aMatch(SCHEDULED).startFirstHalf().status shouldBe FIRST_HALF
             aMatch(HALF_TIME).startSecondHalf().status shouldBe SECOND_HALF
         }
 
-        test("przejście zwraca nową kopię, a oryginał się nie zmienia") {
+        test("a transition returns a new copy and leaves the original unchanged") {
             val scheduled = aMatch()
 
             val started = scheduled.startFirstHalf()
@@ -66,10 +66,10 @@ class MatchSpec : FunSpec({
         }
     }
 
-    context("niedozwolone przejścia rzucają wyjątek domenowy") {
+    context("illegal transitions throw a domain exception") {
         val notAllowedToStartFirstHalf = MatchStatus.entries - SCHEDULED
         notAllowedToStartFirstHalf.forEach { status ->
-            test("startFirstHalf w statusie $status") {
+            test("startFirstHalf when $status") {
                 val exception = shouldThrow<IllegalStatusTransitionException> { aMatch(status).startFirstHalf() }
                 exception.currentStatus shouldBe status
             }
@@ -77,25 +77,25 @@ class MatchSpec : FunSpec({
 
         val notAllowedToStartSecondHalf = MatchStatus.entries - HALF_TIME
         notAllowedToStartSecondHalf.forEach { status ->
-            test("startSecondHalf w statusie $status") {
+            test("startSecondHalf when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).startSecondHalf() }
             }
         }
 
         listOf(FIRST_HALF, SECOND_HALF, FINISHED).forEach { status ->
-            test("startPeriod w statusie $status") {
+            test("startPeriod when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).startPeriod() }
             }
         }
 
         listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
-            test("endPeriod w statusie $status") {
+            test("endPeriod when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).endPeriod() }
             }
         }
     }
 
-    test("gra toczy się tylko w trakcie połów") {
+    test("the game is in play only during halves") {
         MatchStatus.entries.filter { it.isInPlay } shouldBe listOf(FIRST_HALF, SECOND_HALF)
     }
 })

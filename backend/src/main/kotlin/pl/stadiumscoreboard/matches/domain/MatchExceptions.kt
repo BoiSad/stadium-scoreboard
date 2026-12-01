@@ -7,6 +7,6 @@ class InvalidMatchException(message: String) : DomainException(message)
 class IllegalStatusTransitionException(
     val currentStatus: MatchStatus,
     val action: String,
-) : DomainException("Niedozwolona operacja „$action” w statusie $currentStatus")
+) : DomainException("Cannot $action when the match is $currentStatus")
 
 class InconsistentMatchEventsException(message: String) : DomainException(message)

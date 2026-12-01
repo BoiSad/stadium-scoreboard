@@ -9,54 +9,54 @@ import java.util.UUID
 
 class ScoreSpec : FunSpec({
 
-    test("brak zdarzeń daje 0:0") {
+    test("no events means 0:0") {
         score(emptyList()) shouldBe Score.ZERO
     }
 
-    test("gole liczą się dla właściwych drużyn") {
+    test("goals count for the right teams") {
         val events = listOf(goal(HOME), goal(AWAY), goal(HOME))
 
         score(events) shouldBe Score(home = 2, away = 1)
     }
 
-    test("wynik wyświetla się w formacie gospodarze:goście") {
+    test("score is displayed as home:away") {
         Score(home = 2, away = 1).toString() shouldBe "2:1"
     }
 
-    test("cofnięty gol się nie liczy") {
+    test("a reversed goal does not count") {
         val disallowed = goal(HOME)
         val events = listOf(goal(AWAY), disallowed, reversalOf(disallowed))
 
         score(events) shouldBe Score(home = 0, away = 1)
     }
 
-    test("cofnięcie jednego gola nie wpływa na pozostałe gole tej drużyny") {
+    test("reversing one goal does not affect the team's other goals") {
         val first = goal(HOME)
         val second = goal(HOME)
 
         score(listOf(first, second, reversalOf(second))) shouldBe Score(home = 1, away = 0)
     }
 
-    test("ten sam gol wysłany dwa razy (to samo id) liczy się raz") {
+    test("the same goal sent twice (same id) counts once") {
         val goal = goal(HOME)
 
         score(listOf(goal, goal)) shouldBe Score(home = 1, away = 0)
     }
 
-    test("cofnięcie nieistniejącego gola to niespójne zdarzenia") {
+    test("reversing a missing goal means inconsistent events") {
         val events = listOf(goal(HOME), reversal(reversedGoalId = UUID.randomUUID(), team = HOME))
 
         shouldThrow<InconsistentMatchEventsException> { score(events) }
     }
 
-    test("podwójne cofnięcie tego samego gola to niespójne zdarzenia") {
+    test("reversing the same goal twice means inconsistent events") {
         val goal = goal(AWAY)
         val events = listOf(goal, reversalOf(goal), reversalOf(goal))
 
         shouldThrow<InconsistentMatchEventsException> { score(events) }
     }
 
-    test("cofnięcia nie da się cofnąć") {
+    test("a reversal cannot be reversed") {
         val goal = goal(HOME)
         val reversal = reversalOf(goal)
         val events = listOf(goal, reversal, reversal(reversedGoalId = reversal.id, team = HOME))
@@ -64,7 +64,7 @@ class ScoreSpec : FunSpec({
         shouldThrow<InconsistentMatchEventsException> { score(events) }
     }
 
-    test("cofnięcie z inną drużyną niż gol to niespójne zdarzenia") {
+    test("a reversal for the other team than the goal's means inconsistent events") {
         val goal = goal(HOME)
 
         shouldThrow<InconsistentMatchEventsException> { score(listOf(goal, reversalOf(goal, team = AWAY))) }
