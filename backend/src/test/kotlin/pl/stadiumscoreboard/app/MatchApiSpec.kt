@@ -22,6 +22,7 @@ import pl.stadiumscoreboard.matches.domain.MutableClock
 import java.time.Instant
 import java.util.UUID
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 private val TEST_START: Instant = Instant.parse("2026-12-06T17:00:00Z")
 
@@ -164,6 +165,23 @@ class MatchApiSpec : FunSpec() {
                 jsonPath("$.score.home") { value(1) }
                 jsonPath("$.score.away") { value(2) }
                 jsonPath("$.clock.displayTime") { value("90:00") }
+            }
+        }
+
+        test("a goal in added time of the first half gets minute 45+2'") {
+            val matchId = createdMatchId()
+            mockMvc.post("/api/matches/$matchId/start-period")
+            time.advanceBy(46.minutes + 30.seconds)
+
+            goal(matchId, UUID.randomUUID(), "HOME").andExpect {
+                status { isCreated() }
+                jsonPath("$.matchMinute.minute") { value(45) }
+                jsonPath("$.matchMinute.addedMinute") { value(2) }
+                jsonPath("$.matchMinute.display") { value("45+2'") }
+            }
+            mockMvc.get("/api/matches/$matchId").andExpect {
+                jsonPath("$.status") { value("FIRST_HALF") }
+                jsonPath("$.score.home") { value(1) }
             }
         }
 
