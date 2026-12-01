@@ -12,6 +12,17 @@ Closes #
 ./gradlew build
 ```
 
+## Screenshots
+
+<!--
+Proof that it works on your machine. Drag & drop images straight into this text field on GitHub.
+Replace each item below with a screenshot (or remove the ones that don't apply to this stage).
+-->
+
+- [ ] Test results in IntelliJ (all green, tree expanded)
+- [ ] Application running (e.g. `Started ScoreboardApplicationKt` in the Run window)
+- [ ] Other proof specific to this stage (HTTP responses, the screen in a browser, ...)
+
 ## Answers to the review questions
 
 <!-- Copy the questions from the stage section in the README and answer each one. -->
