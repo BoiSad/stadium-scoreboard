@@ -10,7 +10,6 @@ kotlin {
 
 dependencies {
     implementation(platform(libs.spring.boot.bom))
-    implementation(project(":backend:common"))
 
     implementation(libs.spring.boot.starter.webmvc)
     implementation(libs.spring.boot.starter.actuator)
