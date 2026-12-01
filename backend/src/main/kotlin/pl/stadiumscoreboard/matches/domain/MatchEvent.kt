@@ -12,7 +12,7 @@ sealed interface MatchEvent {
     val matchId: UUID
     val team: TeamSide
     val occurredAt: Instant
-    val matchMinute: String
+    val matchMinute: MatchMinute
 }
 
 data class Goal(
@@ -20,7 +20,7 @@ data class Goal(
     override val matchId: UUID,
     override val team: TeamSide,
     override val occurredAt: Instant,
-    override val matchMinute: String,
+    override val matchMinute: MatchMinute,
 ) : MatchEvent
 
 data class GoalReversal(
@@ -28,6 +28,6 @@ data class GoalReversal(
     override val matchId: UUID,
     override val team: TeamSide,
     override val occurredAt: Instant,
-    override val matchMinute: String,
+    override val matchMinute: MatchMinute,
     val reversedGoalId: UUID,
 ) : MatchEvent

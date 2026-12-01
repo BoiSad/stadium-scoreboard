@@ -19,7 +19,7 @@ fun goal(team: TeamSide, id: UUID = UUID.randomUUID()): Goal = Goal(
     matchId = MATCH_ID,
     team = team,
     occurredAt = KICKOFF,
-    matchMinute = "10'",
+    matchMinute = MatchMinute(10),
 )
 
 fun reversalOf(goal: Goal, team: TeamSide = goal.team): GoalReversal = reversal(goal.id, team)
@@ -29,6 +29,6 @@ fun reversal(reversedGoalId: UUID, team: TeamSide): GoalReversal = GoalReversal(
     matchId = MATCH_ID,
     team = team,
     occurredAt = KICKOFF,
-    matchMinute = "12'",
+    matchMinute = MatchMinute(12),
     reversedGoalId = reversedGoalId,
 )
