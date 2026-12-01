@@ -6,10 +6,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * Mecz jest niemutowalny: każda operacja zwraca nową kopię, a oryginał się nie zmienia.
- * Walidacja w `init` działa też dla kopii tworzonych przez `copy`.
+ * A match is immutable: every operation returns a new copy and leaves the original untouched.
+ * Validation in `init` also runs for copies created with `copy`.
  *
- * Operacje zależne od czasu dostają `now` jako parametr: domena sama nie pyta systemu o aktualny czas.
+ * Time-dependent operations receive `now` as a parameter: the domain never asks the system for the current time.
  */
 data class Match(
     val id: UUID,
@@ -23,16 +23,16 @@ data class Match(
 ) {
     init {
         if (homeTeam.isBlank() || awayTeam.isBlank()) {
-            throw InvalidMatchException("Nazwy drużyn nie mogą być puste")
+            throw InvalidMatchException("Team names must not be blank")
         }
         if (homeTeam.trim().equals(awayTeam.trim(), ignoreCase = true)) {
-            throw InvalidMatchException("Drużyna nie może grać sama ze sobą: $homeTeam")
+            throw InvalidMatchException("A team cannot play against itself: $homeTeam")
         }
         if (!periodLength.isPositive()) {
-            throw InvalidMatchException("Długość połowy musi być dodatnia, podano: $periodLength")
+            throw InvalidMatchException("Period length must be positive, was: $periodLength")
         }
         if (clock.running && !status.isInPlay) {
-            throw InvalidMatchException("Zegar nie może chodzić w statusie $status")
+            throw InvalidMatchException("The clock cannot run when the match is $status")
         }
         addedMinutes.values.forEach { checkAddedMinutesInRange(it) }
     }
@@ -48,51 +48,51 @@ data class Match(
 
     fun startFirstHalf(now: Instant): Match = when (status) {
         MatchStatus.SCHEDULED -> copy(status = MatchStatus.FIRST_HALF, clock = MatchClock.startedAt(now))
-        else -> throw IllegalStatusTransitionException(status, "rozpoczęcie I połowy")
+        else -> throw IllegalStatusTransitionException(status, "start the first half")
     }
 
     fun startSecondHalf(now: Instant): Match = when (status) {
         MatchStatus.HALF_TIME -> copy(status = MatchStatus.SECOND_HALF, clock = MatchClock.startedAt(now))
-        else -> throw IllegalStatusTransitionException(status, "rozpoczęcie II połowy")
+        else -> throw IllegalStatusTransitionException(status, "start the second half")
     }
 
-    /** Rozpoczyna kolejną połowę: pierwszą przed meczem, drugą po przerwie. Zegar połowy startuje od zera. */
+    /** Starts the next period: the first half before the match, the second half after half-time. The period clock starts from zero. */
     fun startPeriod(now: Instant): Match = when (status) {
         MatchStatus.SCHEDULED -> startFirstHalf(now)
         MatchStatus.HALF_TIME -> startSecondHalf(now)
         MatchStatus.FIRST_HALF,
         MatchStatus.SECOND_HALF,
-        MatchStatus.FINISHED -> throw IllegalStatusTransitionException(status, "rozpoczęcie połowy")
+        MatchStatus.FINISHED -> throw IllegalStatusTransitionException(status, "start a period")
     }
 
-    /** Kończy połowę i zatrzymuje zegar. Zegar zachowuje czas, w którym sędzia zakończył połowę. */
+    /** Ends the period and stops the clock, which keeps the time at which the referee ended the period. */
     fun endPeriod(now: Instant): Match = when (status) {
         MatchStatus.FIRST_HALF -> copy(status = MatchStatus.HALF_TIME, clock = clock.stop(now))
         MatchStatus.SECOND_HALF -> copy(status = MatchStatus.FINISHED, clock = clock.stop(now))
         MatchStatus.SCHEDULED,
         MatchStatus.HALF_TIME,
-        MatchStatus.FINISHED -> throw IllegalStatusTransitionException(status, "zakończenie połowy")
+        MatchStatus.FINISHED -> throw IllegalStatusTransitionException(status, "end a period")
     }
 
     fun pauseClock(now: Instant): Match {
-        checkInPlay("pauza zegara")
+        checkInPlay("pause the clock")
         return copy(clock = clock.pause(now))
     }
 
     fun resumeClock(now: Instant): Match {
-        checkInPlay("wznowienie zegara")
+        checkInPlay("resume the clock")
         return copy(clock = clock.start(now))
     }
 
     fun adjustClock(newElapsed: Duration, now: Instant): Match {
-        checkInPlay("korekta zegara")
+        checkInPlay("adjust the clock")
         return copy(clock = clock.adjust(newElapsed, now))
     }
 
-    /** Ogłasza doliczony czas połowy. Ponowne ogłoszenie nadpisuje poprzednią wartość. */
+    /** Announces added time for a period. Announcing again overwrites the previous value. */
     fun announceAddedTime(period: Period, minutes: Int): Match {
         if (currentPeriod != period) {
-            throw IllegalStatusTransitionException(status, "ogłoszenie doliczonego czasu dla $period")
+            throw IllegalStatusTransitionException(status, "announce added time for $period")
         }
         checkAddedMinutesInRange(minutes)
         return copy(addedMinutes = addedMinutes + (period to minutes))
@@ -108,7 +108,7 @@ data class Match(
 
         private fun checkAddedMinutesInRange(minutes: Int) {
             if (minutes !in ADDED_MINUTES_RANGE) {
-                throw InvalidAddedTimeException("Doliczony czas musi mieścić się w zakresie $ADDED_MINUTES_RANGE min, podano: $minutes")
+                throw InvalidAddedTimeException("Added time must be within $ADDED_MINUTES_RANGE minutes, was: $minutes")
             }
         }
     }

@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 
-/** Zegar testowy, który stoi w miejscu, dopóki test sam go nie przesunie. */
+/** A test clock that stands still until the test moves it. */
 class MutableClock(
     private var current: Instant,
     private val zoneId: ZoneId = ZoneOffset.UTC,

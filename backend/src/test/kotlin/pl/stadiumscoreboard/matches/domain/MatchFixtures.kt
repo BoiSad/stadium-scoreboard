@@ -6,7 +6,7 @@ import java.util.UUID
 val MATCH_ID: UUID = UUID.fromString("00000000-0000-0000-0000-000000000001")
 val KICKOFF: Instant = Instant.parse("2026-12-06T17:00:00Z")
 
-/** Mecz w danym statusie. W trakcie połowy zegar chodzi od [KICKOFF]. */
+/** A match in the given status. During a half the clock runs from [KICKOFF]. */
 fun aMatch(status: MatchStatus = MatchStatus.SCHEDULED): Match = Match(
     id = MATCH_ID,
     homeTeam = "Crasnovia Krasne",

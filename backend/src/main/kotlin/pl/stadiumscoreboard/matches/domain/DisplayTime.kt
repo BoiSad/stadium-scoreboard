@@ -4,13 +4,13 @@ import java.time.Instant
 import kotlin.time.Duration
 
 /**
- * Czas meczu do pokazania na ekranie.
+ * The match time to show on the screen.
  *
- * - W regulaminowym czasie (włącznie z równo 45:00): `mm:ss` od początku meczu.
- *   II połowa zaczyna się od długości połowy, np. `45:00`.
- * - Po przekroczeniu: trwająca minuta doliczonego czasu. Tak jak w piłce nożnej, zegar 45:00–45:59
- *   to `45+1'`, 46:00–46:59 to `45+2'` itd.
- * - Poza grą: początek meczu, koniec I połowy albo koniec meczu.
+ * - In regular time (including exactly 45:00): `mm:ss` since the start of the match.
+ *   The second half starts from the period length, e.g. `45:00`.
+ * - After that: the current minute of added time. As in football, a clock of 45:00–45:59
+ *   shows `45+1'`, 46:00–46:59 shows `45+2'`, and so on.
+ * - Outside play: the start of the match, the end of the first half or the end of the match.
  */
 fun displayTime(match: Match, now: Instant): String {
     val periodLength = match.periodLength

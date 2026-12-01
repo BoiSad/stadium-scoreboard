@@ -16,8 +16,8 @@ class MatchSpec : FunSpec({
 
     val now = KICKOFF
 
-    context("tworzenie meczu") {
-        test("nowy mecz jest zaplanowany, ma połowy po 45 minut i zatrzymany zegar") {
+    context("creating a match") {
+        test("a new match is scheduled, has 45-minute halves and a stopped clock") {
             val match = aMatch()
 
             match.status shouldBe SCHEDULED
@@ -25,28 +25,28 @@ class MatchSpec : FunSpec({
             match.clock shouldBe MatchClock.STOPPED
         }
 
-        test("można ustawić krótsze połowy, np. dla juniorów") {
+        test("shorter halves can be set, e.g. for youth matches") {
             aMatch().copy(periodLength = 40.minutes).periodLength shouldBe 40.minutes
         }
 
-        test("pusta nazwa drużyny jest odrzucana") {
+        test("a blank team name is rejected") {
             shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "  ") }
         }
 
-        test("drużyna nie może grać sama ze sobą, bez względu na wielkość liter i spacje") {
-            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Lech", awayTeam = " lech ") }
+        test("a team cannot play against itself, regardless of case and spaces") {
+            shouldThrow<InvalidMatchException> { aMatch().copy(homeTeam = "Crasnovia Krasne", awayTeam = " crasnovia krasne ") }
         }
 
-        test("długość połowy musi być dodatnia") {
+        test("period length must be positive") {
             shouldThrow<InvalidMatchException> { aMatch().copy(periodLength = Duration.ZERO) }
         }
 
-        test("zegar nie może chodzić poza grą") {
+        test("the clock cannot run outside play") {
             shouldThrow<InvalidMatchException> { aMatch(HALF_TIME).copy(clock = MatchClock.startedAt(now)) }
         }
     }
 
-    context("poprawny przebieg meczu") {
+    context("regular match flow") {
         test("SCHEDULED → FIRST_HALF → HALF_TIME → SECOND_HALF → FINISHED") {
             val scheduled = aMatch()
             val firstHalf = scheduled.startPeriod(now)
@@ -58,12 +58,12 @@ class MatchSpec : FunSpec({
                 listOf(SCHEDULED, FIRST_HALF, HALF_TIME, SECOND_HALF, FINISHED)
         }
 
-        test("startFirstHalf i startSecondHalf działają jak startPeriod") {
+        test("startFirstHalf and startSecondHalf work like startPeriod") {
             aMatch(SCHEDULED).startFirstHalf(now).status shouldBe FIRST_HALF
             aMatch(HALF_TIME).startSecondHalf(now).status shouldBe SECOND_HALF
         }
 
-        test("przejście zwraca nową kopię, a oryginał się nie zmienia") {
+        test("a transition returns a new copy and leaves the original unchanged") {
             val scheduled = aMatch()
 
             val started = scheduled.startFirstHalf(now)
@@ -72,7 +72,7 @@ class MatchSpec : FunSpec({
             started.status shouldBe FIRST_HALF
         }
 
-        test("start połowy uruchamia zegar od zera") {
+        test("starting a half starts the clock from zero") {
             val time = MutableClock(KICKOFF)
             val firstHalf = aMatch().startPeriod(time.instant())
             time.advanceBy(47.minutes)
@@ -85,7 +85,7 @@ class MatchSpec : FunSpec({
             secondHalf.clock.elapsed(time.instant()) shouldBe Duration.ZERO
         }
 
-        test("koniec połowy zatrzymuje zegar w chwili gwizdka") {
+        test("ending a half stops the clock at the whistle") {
             val time = MutableClock(KICKOFF)
             val firstHalf = aMatch().startPeriod(time.instant())
             time.advanceBy(47.minutes)
@@ -97,17 +97,17 @@ class MatchSpec : FunSpec({
             halfTime.clock.elapsed(time.instant()) shouldBe 47.minutes
         }
 
-        test("połowę można zakończyć także przy zatrzymanym zegarze") {
+        test("a half can also be ended with a stopped clock") {
             val paused = aMatch(FIRST_HALF).pauseClock(now)
 
             paused.endPeriod(now).status shouldBe HALF_TIME
         }
     }
 
-    context("niedozwolone przejścia rzucają wyjątek domenowy") {
+    context("illegal transitions throw a domain exception") {
         val notAllowedToStartFirstHalf = MatchStatus.entries - SCHEDULED
         notAllowedToStartFirstHalf.forEach { status ->
-            test("startFirstHalf w statusie $status") {
+            test("startFirstHalf when $status") {
                 val exception = shouldThrow<IllegalStatusTransitionException> { aMatch(status).startFirstHalf(now) }
                 exception.currentStatus shouldBe status
             }
@@ -115,26 +115,26 @@ class MatchSpec : FunSpec({
 
         val notAllowedToStartSecondHalf = MatchStatus.entries - HALF_TIME
         notAllowedToStartSecondHalf.forEach { status ->
-            test("startSecondHalf w statusie $status") {
+            test("startSecondHalf when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).startSecondHalf(now) }
             }
         }
 
         listOf(FIRST_HALF, SECOND_HALF, FINISHED).forEach { status ->
-            test("startPeriod w statusie $status") {
+            test("startPeriod when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).startPeriod(now) }
             }
         }
 
         listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
-            test("endPeriod w statusie $status") {
+            test("endPeriod when $status") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).endPeriod(now) }
             }
         }
     }
 
-    context("sterowanie zegarem w trakcie gry") {
-        test("pauza i wznowienie w trakcie połowy") {
+    context("controlling the clock during play") {
+        test("pause and resume during a half") {
             val time = MutableClock(KICKOFF)
             val match = aMatch(FIRST_HALF)
             time.advanceBy(10.minutes)
@@ -146,12 +146,12 @@ class MatchSpec : FunSpec({
             resumed.clock.elapsed(time.instant()) shouldBe 15.minutes
         }
 
-        test("korekta zegara w trakcie połowy") {
+        test("clock adjustment during a half") {
             aMatch(SECOND_HALF).adjustClock(30.minutes, now).clock.elapsed(now) shouldBe 30.minutes
         }
 
         listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
-            test("poza grą nie da się pauzować, wznawiać ani korygować zegara ($status)") {
+            test("outside play the clock cannot be paused, resumed or adjusted ($status)") {
                 val match = aMatch(status)
 
                 shouldThrow<IllegalStatusTransitionException> { match.pauseClock(now) }
@@ -161,13 +161,13 @@ class MatchSpec : FunSpec({
         }
     }
 
-    context("doliczony czas") {
-        test("w trakcie I połowy można ogłosić doliczony czas I połowy") {
+    context("added time") {
+        test("added time of the first half can be announced during the first half") {
             aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, 3).addedMinutes shouldBe
                 mapOf(Period.FIRST_HALF to 3)
         }
 
-        test("ponowne ogłoszenie nadpisuje poprzednią wartość") {
+        test("announcing again overwrites the previous value") {
             val match = aMatch(FIRST_HALF)
                 .announceAddedTime(Period.FIRST_HALF, 2)
                 .announceAddedTime(Period.FIRST_HALF, 4)
@@ -175,38 +175,38 @@ class MatchSpec : FunSpec({
             match.addedMinutes[Period.FIRST_HALF] shouldBe 4
         }
 
-        test("doliczony czas I połowy zostaje zapamiętany po jej końcu") {
+        test("added time of the first half is kept after it ends") {
             val match = aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, 2).endPeriod(now)
 
             match.addedMinutes[Period.FIRST_HALF] shouldBe 2
             match.addedMinutes[Period.SECOND_HALF].shouldBeNull()
         }
 
-        test("zakres 0–15 minut jest akceptowany na brzegach") {
+        test("the 0–15 minute range is accepted at its bounds") {
             aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 0).addedMinutes[Period.SECOND_HALF] shouldBe 0
             aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 15).addedMinutes[Period.SECOND_HALF] shouldBe 15
         }
 
         listOf(-1, 16).forEach { minutes ->
-            test("$minutes min jest poza zakresem") {
+            test("$minutes min is out of range") {
                 shouldThrow<InvalidAddedTimeException> { aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, minutes) }
             }
         }
 
-        test("nie da się ogłosić doliczonego czasu innej połowy niż trwająca") {
+        test("added time cannot be announced for a half other than the current one") {
             shouldThrow<IllegalStatusTransitionException> {
                 aMatch(SECOND_HALF).announceAddedTime(Period.FIRST_HALF, 2)
             }
         }
 
         listOf(SCHEDULED, HALF_TIME, FINISHED).forEach { status ->
-            test("poza grą nie da się ogłosić doliczonego czasu ($status)") {
+            test("added time cannot be announced outside play ($status)") {
                 shouldThrow<IllegalStatusTransitionException> { aMatch(status).announceAddedTime(Period.FIRST_HALF, 2) }
             }
         }
     }
 
-    test("gra toczy się tylko w trakcie połów") {
+    test("the game is in play only during halves") {
         MatchStatus.entries.filter { it.isInPlay } shouldBe listOf(FIRST_HALF, SECOND_HALF)
     }
 })

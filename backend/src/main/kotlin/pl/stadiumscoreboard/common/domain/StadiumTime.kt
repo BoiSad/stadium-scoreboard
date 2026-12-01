@@ -5,8 +5,8 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Strefa czasowa stadionu. W systemie trzymamy czas jako [Instant] (UTC, jednoznaczny),
- * a na czas lokalny zamieniamy dopiero przy wyświetlaniu.
+ * The time zone of the stadium. The system keeps time as [Instant] (UTC, unambiguous)
+ * and converts it to local time only for display.
  */
 val STADIUM_ZONE: ZoneId = ZoneId.of("Europe/Warsaw")
 

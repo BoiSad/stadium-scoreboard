@@ -8,7 +8,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class DisplayTimeSpec : FunSpec({
 
-    /** Ekran w I połowie po [elapsed] od jej rozpoczęcia. */
+    /** The screen in the first half, [elapsed] after it started. */
     fun firstHalfAfter(elapsed: Duration, periodLength: Duration = 45.minutes): String {
         val time = MutableClock(KICKOFF)
         val match = aMatch().copy(periodLength = periodLength).startPeriod(time.instant())
@@ -16,7 +16,7 @@ class DisplayTimeSpec : FunSpec({
         return displayTime(match, time.instant())
     }
 
-    /** Ekran w II połowie po [elapsed] od jej rozpoczęcia. */
+    /** The screen in the second half, [elapsed] after it started. */
     fun secondHalfAfter(elapsed: Duration, periodLength: Duration = 45.minutes): String {
         val time = MutableClock(KICKOFF)
         val match = aMatch().copy(periodLength = periodLength)
@@ -27,36 +27,36 @@ class DisplayTimeSpec : FunSpec({
         return displayTime(match, time.instant())
     }
 
-    context("I połowa") {
-        test("start połowy to 00:00") { firstHalfAfter(Duration.ZERO) shouldBe "00:00" }
-        test("sekundy są pokazywane z zerem wiodącym") { firstHalfAfter(3.minutes + 7.seconds) shouldBe "03:07" }
-        test("dokładnie 45:00 to jeszcze czas regulaminowy") { firstHalfAfter(45.minutes) shouldBe "45:00" }
-        test("45:00 + 1 s to pierwsza doliczona minuta") { firstHalfAfter(45.minutes + 1.seconds) shouldBe "45+1'" }
-        test("45:59 to wciąż pierwsza doliczona minuta") { firstHalfAfter(45.minutes + 59.seconds) shouldBe "45+1'" }
-        test("46:00 to druga doliczona minuta") { firstHalfAfter(46.minutes) shouldBe "45+2'" }
+    context("first half") {
+        test("the start of the half is 00:00") { firstHalfAfter(Duration.ZERO) shouldBe "00:00" }
+        test("seconds are shown with a leading zero") { firstHalfAfter(3.minutes + 7.seconds) shouldBe "03:07" }
+        test("exactly 45:00 is still regular time") { firstHalfAfter(45.minutes) shouldBe "45:00" }
+        test("45:00 + 1 s is the first added minute") { firstHalfAfter(45.minutes + 1.seconds) shouldBe "45+1'" }
+        test("45:59 is still the first added minute") { firstHalfAfter(45.minutes + 59.seconds) shouldBe "45+1'" }
+        test("46:00 is the second added minute") { firstHalfAfter(46.minutes) shouldBe "45+2'" }
     }
 
-    context("II połowa") {
-        test("zaczyna się od 45:00") { secondHalfAfter(Duration.ZERO) shouldBe "45:00" }
-        test("po 30 minutach pokazuje 75:00") { secondHalfAfter(30.minutes) shouldBe "75:00" }
-        test("dokładnie 90:00 to jeszcze czas regulaminowy") { secondHalfAfter(45.minutes) shouldBe "90:00" }
-        test("90:00 + 1 s to pierwsza doliczona minuta") { secondHalfAfter(45.minutes + 1.seconds) shouldBe "90+1'" }
-        test("kilka minut doliczonego czasu") { secondHalfAfter(49.minutes + 30.seconds) shouldBe "90+5'" }
+    context("second half") {
+        test("starts at 45:00") { secondHalfAfter(Duration.ZERO) shouldBe "45:00" }
+        test("shows 75:00 after 30 minutes") { secondHalfAfter(30.minutes) shouldBe "75:00" }
+        test("exactly 90:00 is still regular time") { secondHalfAfter(45.minutes) shouldBe "90:00" }
+        test("90:00 + 1 s is the first added minute") { secondHalfAfter(45.minutes + 1.seconds) shouldBe "90+1'" }
+        test("several minutes of added time") { secondHalfAfter(49.minutes + 30.seconds) shouldBe "90+5'" }
     }
 
-    context("połowy po 40 minut (juniorzy)") {
-        test("I połowa przekracza czas po 40 minutach") { firstHalfAfter(40.minutes + 1.seconds, 40.minutes) shouldBe "40+1'" }
-        test("II połowa zaczyna się od 40:00") { secondHalfAfter(Duration.ZERO, 40.minutes) shouldBe "40:00" }
-        test("II połowa przekracza czas po 80 minutach") { secondHalfAfter(40.minutes + 1.seconds, 40.minutes) shouldBe "80+1'" }
+    context("40-minute halves (youth)") {
+        test("the first half goes into added time after 40 minutes") { firstHalfAfter(40.minutes + 1.seconds, 40.minutes) shouldBe "40+1'" }
+        test("the second half starts at 40:00") { secondHalfAfter(Duration.ZERO, 40.minutes) shouldBe "40:00" }
+        test("the second half goes into added time after 80 minutes") { secondHalfAfter(40.minutes + 1.seconds, 40.minutes) shouldBe "80+1'" }
     }
 
-    context("poza grą") {
-        test("przed meczem") { displayTime(aMatch(MatchStatus.SCHEDULED), KICKOFF) shouldBe "00:00" }
-        test("w przerwie") { displayTime(aMatch(MatchStatus.HALF_TIME), KICKOFF) shouldBe "45:00" }
-        test("po meczu") { displayTime(aMatch(MatchStatus.FINISHED), KICKOFF) shouldBe "90:00" }
+    context("outside play") {
+        test("before the match") { displayTime(aMatch(MatchStatus.SCHEDULED), KICKOFF) shouldBe "00:00" }
+        test("at half-time") { displayTime(aMatch(MatchStatus.HALF_TIME), KICKOFF) shouldBe "45:00" }
+        test("after the match") { displayTime(aMatch(MatchStatus.FINISHED), KICKOFF) shouldBe "90:00" }
     }
 
-    test("pauza w doliczonym czasie zatrzymuje wyświetlaną minutę") {
+    test("a pause in added time freezes the displayed minute") {
         val time = MutableClock(KICKOFF)
         val match = aMatch().startPeriod(time.instant())
         time.advanceBy(46.minutes + 30.seconds)
@@ -67,7 +67,7 @@ class DisplayTimeSpec : FunSpec({
         displayTime(paused, time.instant()) shouldBe "45+2'"
     }
 
-    test("korekta zegara zmienia wyświetlany czas, a zegar liczy dalej") {
+    test("a clock adjustment changes the displayed time and the clock keeps counting") {
         val time = MutableClock(KICKOFF)
         val match = aMatch().startPeriod(time.instant())
         time.advanceBy(12.minutes)
@@ -78,7 +78,7 @@ class DisplayTimeSpec : FunSpec({
         displayTime(corrected, time.instant()) shouldBe "31:00"
     }
 
-    test("korekta cofająca zegar z doliczonego czasu do regulaminowego") {
+    test("an adjustment moving the clock back from added time to regular time") {
         val time = MutableClock(KICKOFF)
         val match = aMatch().startPeriod(time.instant())
         time.advanceBy(46.minutes)
