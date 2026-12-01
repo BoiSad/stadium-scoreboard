@@ -14,8 +14,8 @@ import java.util.UUID
 import kotlin.time.Duration
 
 /**
- * Przypadki użycia meczu. Serwis nie zna HTTP ani bazy: dostaje porty i [Clock] przez konstruktor,
- * a Spring wstrzykuje ich implementacje. „Teraz” pobiera raz na operację i przekazuje do domeny.
+ * Match use cases. The service knows neither HTTP nor the database: it receives ports and a [Clock] through
+ * its constructor, and Spring injects their implementations. It reads "now" once per operation and passes it down.
  */
 @Service
 class MatchService(
@@ -47,8 +47,8 @@ class MatchService(
     fun endPeriod(matchId: UUID): MatchView = change(matchId) { match, now -> match.endPeriod(now) }
 
     /**
-     * Rejestruje gola z `id` nadanym przez klienta. Ponowienie tego samego żądania (np. po zerwanym
-     * połączeniu albo podwójnym kliknięciu) zwraca zapisany wcześniej gol, zamiast dodać drugi.
+     * Records a goal with an `id` assigned by the client. Repeating the same request (e.g. after a dropped
+     * connection or a double click) returns the previously stored goal instead of adding a second one.
      */
     fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal {
         val match = findMatch(matchId)

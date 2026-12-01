@@ -10,9 +10,9 @@ import pl.stadiumscoreboard.common.domain.InvalidValueException
 import pl.stadiumscoreboard.common.domain.ResourceNotFoundException
 
 /**
- * Zamienia wyjątki domenowe na odpowiedzi w formacie Problem Details (RFC 9457).
- * Błędy samego HTTP (zły JSON, zły UUID w adresie, walidacja DTO) obsługuje Spring,
- * bo `spring.mvc.problemdetails.enabled` jest włączone.
+ * Translates domain exceptions into Problem Details responses (RFC 9457).
+ * Plain HTTP errors (malformed JSON, an invalid UUID in the path, DTO validation) are handled by Spring,
+ * because `spring.mvc.problemdetails.enabled` is on.
  */
 @RestControllerAdvice
 class DomainExceptionHandler {
@@ -26,7 +26,7 @@ class DomainExceptionHandler {
     @ExceptionHandler(BusinessRuleViolationException::class)
     fun ruleViolation(exception: BusinessRuleViolationException) = problem(HttpStatus.CONFLICT, exception)
 
-    /** Wyjątek domenowy bez kategorii to przeoczenie, ale nadal wina danych wejściowych, a nie serwera. */
+    /** A domain exception without a category is an oversight, but it's still caused by the input, not the server. */
     @ExceptionHandler(DomainException::class)
     fun otherDomainException(exception: DomainException) = problem(HttpStatus.BAD_REQUEST, exception)
 

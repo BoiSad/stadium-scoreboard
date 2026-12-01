@@ -5,7 +5,7 @@ import pl.stadiumscoreboard.matches.domain.Match
 import pl.stadiumscoreboard.matches.domain.Score
 import java.time.Instant
 
-/** Stan meczu w konkretnej chwili: mecz, wynik ze zdarzeń i czas do wyświetlenia. */
+/** The state of a match at a given moment: the match, the score from events and the time to display. */
 data class MatchView(
     val match: Match,
     val score: Score,
@@ -15,6 +15,6 @@ data class MatchView(
 
 data class RecordedGoal(
     val goal: Goal,
-    /** `false`, gdy klient ponowił to samo żądanie i gol był już zapisany. */
+    /** `false` when the client repeated the same request and the goal was already stored. */
     val created: Boolean,
 )

@@ -1,6 +1,6 @@
 package pl.stadiumscoreboard.common.application
 
-/** Jedna strona wyników. Strony numerujemy od 0. */
+/** One page of results. Pages are numbered from 0. */
 data class ResultPage<T>(
     val items: List<T>,
     val page: Int,

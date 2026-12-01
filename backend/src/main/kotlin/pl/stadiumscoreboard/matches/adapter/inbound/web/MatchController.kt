@@ -51,7 +51,7 @@ class MatchController(private val matchService: MatchService) {
     @PostMapping("/{id}/end-period")
     fun endPeriod(@PathVariable id: UUID): MatchResponse = MatchResponse.from(matchService.endPeriod(id))
 
-    /** 201 dla nowego gola, 200 gdy klient ponowił to samo żądanie (gol już był zapisany). */
+    /** 201 for a new goal, 200 when the client repeated the same request (the goal was already stored). */
     @PostMapping("/{id}/events")
     fun recordGoal(@PathVariable id: UUID, @RequestBody request: RecordGoalRequest): ResponseEntity<GoalResponse> {
         val recorded = matchService.recordGoal(matchId = id, eventId = request.id, team = request.team)

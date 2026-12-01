@@ -32,7 +32,7 @@ class TestClockConfiguration {
     fun testClock(): MutableClock = MutableClock(TEST_START)
 }
 
-/** Testy całego API: prawdziwy kontekst Springa, żądania HTTP przez MockMvc, czas sterowany przez test. */
+/** Tests of the whole API: a real Spring context, HTTP requests through MockMvc, time controlled by the test. */
 @SpringBootTest
 @Import(TestClockConfiguration::class)
 @ApplyExtension(SpringExtension::class)
@@ -69,8 +69,8 @@ class MatchApiSpec : FunSpec() {
     }
 
     init {
-        context("tworzenie meczu") {
-            test("201 Created z nagłówkiem Location i stanem nowego meczu") {
+        context("creating a match") {
+            test("201 Created with a Location header and the new match state") {
                 val result = createMatch().andExpect {
                     status { isCreated() }
                     jsonPath("$.status") { value("SCHEDULED") }
@@ -83,12 +83,12 @@ class MatchApiSpec : FunSpec() {
             }
 
             listOf(
-                "pusta nazwa drużyny" to """{"homeTeam":" ","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z"}""",
-                "drużyna gra sama ze sobą" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"crasnovia krasne","kickoffAt":"2026-12-06T17:00:00Z"}""",
-                "brak godziny rozpoczęcia" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście"}""",
-                "zła data" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"jutro"}""",
-                "połowa 0 minut" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z","periodLengthMinutes":0}""",
-                "niepoprawny JSON" to """{"homeTeam":""",
+                "blank team name" to """{"homeTeam":" ","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z"}""",
+                "team plays against itself" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"crasnovia krasne","kickoffAt":"2026-12-06T17:00:00Z"}""",
+                "missing kickoff time" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście"}""",
+                "invalid date" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"tomorrow"}""",
+                "0-minute half" to """{"homeTeam":"Crasnovia Krasne","awayTeam":"Goście","kickoffAt":"2026-12-06T17:00:00Z","periodLengthMinutes":0}""",
+                "malformed JSON" to """{"homeTeam":""",
             ).forEach { (case, body) ->
                 test("400 Bad Request: $case") {
                     createMatch(body).expectProblem(400)
@@ -96,8 +96,8 @@ class MatchApiSpec : FunSpec() {
             }
         }
 
-        context("odczyt") {
-            test("szczegóły istniejącego meczu") {
+        context("reading") {
+            test("details of an existing match") {
                 val matchId = createdMatchId()
 
                 mockMvc.get("/api/matches/$matchId").andExpect {
@@ -107,15 +107,15 @@ class MatchApiSpec : FunSpec() {
                 }
             }
 
-            test("404 Not Found dla nieistniejącego meczu") {
+            test("404 Not Found for a missing match") {
                 mockMvc.get("/api/matches/${UUID.randomUUID()}").expectProblem(404)
             }
 
-            test("400 Bad Request dla id, które nie jest UUID") {
+            test("400 Bad Request for an id that is not a UUID") {
                 mockMvc.get("/api/matches/abc").expectProblem(400)
             }
 
-            test("lista z paginacją") {
+            test("list with pagination") {
                 repeat(3) { createdMatchId() }
 
                 mockMvc.get("/api/matches?page=0&size=2").andExpect {
@@ -127,13 +127,13 @@ class MatchApiSpec : FunSpec() {
             }
 
             listOf("size=0", "size=101", "page=-1").forEach { params ->
-                test("400 Bad Request dla parametrów strony: $params") {
+                test("400 Bad Request for page parameters: $params") {
                     mockMvc.get("/api/matches?$params").expectProblem(400)
                 }
             }
         }
 
-        test("cały mecz przez API") {
+        test("a whole match through the API") {
             val matchId = createdMatchId()
 
             mockMvc.post("/api/matches/$matchId/start-period").andExpect {
@@ -167,20 +167,20 @@ class MatchApiSpec : FunSpec() {
             }
         }
 
-        context("błędy przebiegu meczu") {
-            test("409 Conflict: koniec połowy przed rozpoczęciem meczu") {
+        context("match flow errors") {
+            test("409 Conflict: ending a half before the match started") {
                 mockMvc.post("/api/matches/${createdMatchId()}/end-period").expectProblem(409)
             }
 
-            test("409 Conflict: gol przed rozpoczęciem meczu") {
+            test("409 Conflict: a goal before the match started") {
                 goal(createdMatchId(), UUID.randomUUID(), "HOME").expectProblem(409)
             }
 
-            test("404 Not Found: start połowy nieistniejącego meczu") {
+            test("404 Not Found: starting a half of a missing match") {
                 mockMvc.post("/api/matches/${UUID.randomUUID()}/start-period").expectProblem(404)
             }
 
-            test("400 Bad Request: nieznana drużyna w golu") {
+            test("400 Bad Request: unknown team in a goal") {
                 val matchId = createdMatchId()
                 mockMvc.post("/api/matches/$matchId/start-period")
 
@@ -188,8 +188,8 @@ class MatchApiSpec : FunSpec() {
             }
         }
 
-        context("idempotencja gola") {
-            test("ponowione żądanie zwraca 200 i ten sam gol, wynik się nie zmienia") {
+        context("goal idempotency") {
+            test("a repeated request returns 200 and the same goal, the score does not change") {
                 val matchId = createdMatchId()
                 mockMvc.post("/api/matches/$matchId/start-period")
                 val eventId = UUID.randomUUID()
@@ -203,7 +203,7 @@ class MatchApiSpec : FunSpec() {
                 mockMvc.get("/api/matches/$matchId").andExpect { jsonPath("$.score.home") { value(1) } }
             }
 
-            test("409 Conflict: to samo id z inną drużyną") {
+            test("409 Conflict: the same id with another team") {
                 val matchId = createdMatchId()
                 mockMvc.post("/api/matches/$matchId/start-period")
                 val eventId = UUID.randomUUID()
@@ -213,7 +213,7 @@ class MatchApiSpec : FunSpec() {
             }
         }
 
-        test("nieznany adres zwraca 404, a nie 500") {
+        test("an unknown path returns 404, not 500") {
             mockMvc.get("/api/nie-ma-takiego-adresu").andExpect { status { isNotFound() } }
         }
     }

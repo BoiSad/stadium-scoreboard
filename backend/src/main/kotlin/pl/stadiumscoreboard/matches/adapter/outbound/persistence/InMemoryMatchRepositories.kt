@@ -10,8 +10,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Magazyn w pamięci: dane znikają po restarcie aplikacji. Wystarczy, dopóki nie ma bazy (etap 6).
- * [ConcurrentHashMap] pozwala bezpiecznie obsługiwać kilka żądań HTTP naraz.
+ * In-memory storage: data is lost when the application restarts. Good enough until there is a database (stage 6).
+ * [ConcurrentHashMap] lets several HTTP requests be handled safely at the same time.
  */
 @Repository
 class InMemoryMatchRepository : MatchRepository {

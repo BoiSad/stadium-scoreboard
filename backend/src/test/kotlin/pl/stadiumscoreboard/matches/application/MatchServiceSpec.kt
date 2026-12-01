@@ -29,7 +29,7 @@ class MatchServiceSpec : FunSpec({
     fun createMatch(kickoffAt: Instant = kickoff) =
         service.create("Crasnovia Krasne", "Goście", kickoffAt, 45.minutes).match.id
 
-    test("utworzony mecz jest zaplanowany i ma wynik 0:0") {
+    test("a created match is scheduled and its score is 0:0") {
         val view = service.get(createMatch())
 
         view.match.status shouldBe MatchStatus.SCHEDULED
@@ -37,18 +37,18 @@ class MatchServiceSpec : FunSpec({
         view.displayTime shouldBe "00:00"
     }
 
-    test("nazwy drużyn są zapisywane bez spacji na brzegach") {
+    test("team names are stored without surrounding spaces") {
         val view = service.create("  Crasnovia Krasne ", " Goście", kickoff, 45.minutes)
 
         view.match.homeTeam shouldBe "Crasnovia Krasne"
         view.match.awayTeam shouldBe "Goście"
     }
 
-    test("nieistniejący mecz rzuca MatchNotFoundException") {
+    test("a missing match throws MatchNotFoundException") {
         shouldThrow<MatchNotFoundException> { service.get(UUID.randomUUID()) }
     }
 
-    test("cały mecz: start, gole, przerwa, II połowa, koniec") {
+    test("a whole match: kickoff, goals, half-time, second half, full time") {
         val matchId = createMatch()
 
         service.startPeriod(matchId)
@@ -69,14 +69,14 @@ class MatchServiceSpec : FunSpec({
         finished.score shouldBe Score(home = 1, away = 1)
     }
 
-    test("gol poza grą jest odrzucany") {
+    test("a goal outside play is rejected") {
         val matchId = createMatch()
 
         shouldThrow<IllegalStatusTransitionException> { service.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME) }
     }
 
-    context("idempotencja gola") {
-        test("ponowienie tego samego gola nie dodaje drugiego") {
+    context("goal idempotency") {
+        test("repeating the same goal does not add a second one") {
             val matchId = createMatch()
             service.startPeriod(matchId)
             val eventId = UUID.randomUUID()
@@ -90,7 +90,7 @@ class MatchServiceSpec : FunSpec({
             service.get(matchId).score shouldBe Score(home = 1, away = 0)
         }
 
-        test("ponowienie działa także po końcu połowy") {
+        test("repeating also works after the half has ended") {
             val matchId = createMatch()
             service.startPeriod(matchId)
             val eventId = UUID.randomUUID()
@@ -100,7 +100,7 @@ class MatchServiceSpec : FunSpec({
             service.recordGoal(matchId, eventId, TeamSide.HOME).created shouldBe false
         }
 
-        test("to samo id z inną drużyną to konflikt") {
+        test("the same id with another team is a conflict") {
             val matchId = createMatch()
             service.startPeriod(matchId)
             val eventId = UUID.randomUUID()
@@ -109,7 +109,7 @@ class MatchServiceSpec : FunSpec({
             shouldThrow<EventIdConflictException> { service.recordGoal(matchId, eventId, TeamSide.AWAY) }
         }
 
-        test("to samo id w innym meczu to konflikt") {
+        test("the same id in another match is a conflict") {
             val firstMatch = createMatch()
             val secondMatch = createMatch()
             service.startPeriod(firstMatch)
@@ -121,8 +121,8 @@ class MatchServiceSpec : FunSpec({
         }
     }
 
-    context("lista meczów") {
-        test("mecze są posortowane po godzinie rozpoczęcia i podzielone na strony") {
+    context("list of matches") {
+        test("matches are sorted by kickoff and split into pages") {
             val late = createMatch(kickoff.plusSeconds(7200))
             val early = createMatch(kickoff)
             val middle = createMatch(kickoff.plusSeconds(3600))
@@ -136,7 +136,7 @@ class MatchServiceSpec : FunSpec({
             firstPage.totalPages shouldBe 2
         }
 
-        test("strona poza zakresem jest pusta") {
+        test("a page out of range is empty") {
             createMatch()
 
             service.list(page = 5, size = 20).items shouldBe emptyList()

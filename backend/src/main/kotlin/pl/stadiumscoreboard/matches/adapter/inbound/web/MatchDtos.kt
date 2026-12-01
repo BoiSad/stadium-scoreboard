@@ -15,8 +15,8 @@ import java.time.Instant
 import java.util.UUID
 
 /*
- * Kontrakt API jest oddzielony od domeny: zmiana nazwy pola w domenie nie zmienia JSON-a,
- * a w JSON-ie są tylko te dane, które chcemy pokazać.
+ * The API contract is separate from the domain: renaming a field in the domain doesn't change the JSON,
+ * and the JSON contains only the data we want to expose.
  */
 
 data class CreateMatchRequest(
@@ -30,7 +30,7 @@ data class CreateMatchRequest(
 )
 
 data class RecordGoalRequest(
-    /** Nadaje klient (np. `crypto.randomUUID()`), dzięki czemu ponowienie żądania nie doda drugiego gola. */
+    /** Assigned by the client (e.g. `crypto.randomUUID()`), so repeating the request does not add a second goal. */
     val id: UUID,
     val team: TeamSide,
 )

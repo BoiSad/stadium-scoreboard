@@ -7,7 +7,7 @@ import java.time.Clock
 @Configuration
 class TimeConfiguration {
 
-    /** Jedno źródło „teraz” dla całej aplikacji. W testach podmieniamy je na zegar sterowany przez test. */
+    /** The single source of "now" for the whole application. Tests replace it with a clock controlled by the test. */
     @Bean
     fun clock(): Clock = Clock.systemUTC()
 }

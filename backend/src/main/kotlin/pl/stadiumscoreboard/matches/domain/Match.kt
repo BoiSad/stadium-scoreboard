@@ -98,9 +98,9 @@ data class Match(
         return copy(addedMinutes = addedMinutes + (period to minutes))
     }
 
-    /** Tworzy zdarzenie gola. Gol jest możliwy tylko w trakcie gry; minutę wylicza zegar meczu. */
+    /** Creates a goal event. A goal is possible only during play; its minute comes from the match clock. */
     fun scoreGoal(eventId: UUID, team: TeamSide, now: Instant): Goal {
-        checkInPlay("gol")
+        checkInPlay("score a goal")
         return Goal(id = eventId, matchId = id, team = team, occurredAt = now, matchMinute = matchMinute(this, now))
     }
 

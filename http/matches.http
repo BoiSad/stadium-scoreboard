@@ -1,10 +1,10 @@
-### Plik dla klienta HTTP w IntelliJ: kliknij ▶ obok żądania, żeby je wysłać.
-### Uruchom najpierw aplikację (ScoreboardApplication). Żądania wykonuj od góry do dołu:
-### pierwsze zapamiętuje id meczu w zmiennej {{matchId}}, a kolejne z niej korzystają.
+### File for the IntelliJ HTTP Client: click ▶ next to a request to send it.
+### Start the application (ScoreboardApplication) first. Run the requests from top to bottom:
+### the first one stores the match id in {{matchId}} and the others use it.
 
 @host = http://localhost:8080
 
-### 1. Utwórz mecz → 201 Created, nagłówek Location
+### 1. Create a match → 201 Created, Location header
 POST {{host}}/api/matches
 Content-Type: application/json
 
@@ -19,16 +19,16 @@ Content-Type: application/json
     client.test("201 Created", () => client.assert(response.status === 201));
 %}
 
-### 2. Szczegóły meczu → 200, wynik 0:0, zegar 00:00
+### 2. Match details → 200, score 0:0, clock 00:00
 GET {{host}}/api/matches/{{matchId}}
 
-### 3. Lista meczów, strona 0 po 20 → 200
+### 3. List of matches, page 0 of 20 → 200
 GET {{host}}/api/matches?page=0&size=20
 
-### 4. Start I połowy → 200, status FIRST_HALF
+### 4. Kick off the first half → 200, status FIRST_HALF
 POST {{host}}/api/matches/{{matchId}}/start-period
 
-### 5. Gol gospodarzy → 201 Created. Stałe id, żeby pokazać idempotencję w kroku 6.
+### 5. Home goal → 201 Created. A fixed id, to show idempotency in step 6.
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
@@ -37,7 +37,7 @@ Content-Type: application/json
   "team": "HOME"
 }
 
-### 6. To samo żądanie jeszcze raz (np. podwójne kliknięcie) → 200 OK, gol się NIE dubluje
+### 6. The same request again (e.g. a double click) → 200 OK, the goal is NOT duplicated
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
@@ -46,7 +46,7 @@ Content-Type: application/json
   "team": "HOME"
 }
 
-### 7. Gol gości z losowym id → 201 Created
+### 7. Away goal with a random id → 201 Created
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
@@ -55,70 +55,70 @@ Content-Type: application/json
   "team": "AWAY"
 }
 
-### 8. Koniec I połowy → 200, status HALF_TIME
+### 8. End of the first half → 200, status HALF_TIME
 POST {{host}}/api/matches/{{matchId}}/end-period
 
-### 9. Start II połowy → 200, status SECOND_HALF, zegar od 45:00
+### 9. Kick off the second half → 200, status SECOND_HALF, clock from 45:00
 POST {{host}}/api/matches/{{matchId}}/start-period
 
-### 10. Koniec meczu → 200, status FINISHED, wynik 1:1
+### 10. Full time → 200, status FINISHED, score 1:1
 POST {{host}}/api/matches/{{matchId}}/end-period
 
-### 11. Stan końcowy
+### 11. Final state
 GET {{host}}/api/matches/{{matchId}}
 
 
-######################## Błędne żądania: żadne nie zwraca 500 ########################
+######################## Invalid requests: none of them returns 500 ########################
 
-### Pusta nazwa drużyny → 400 Bad Request
+### Blank team name → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
 { "homeTeam": " ", "awayTeam": "Goście", "kickoffAt": "2027-03-17T17:00:00Z" }
 
-### Drużyna gra sama ze sobą → 400 Bad Request
+### A team plays against itself → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
 { "homeTeam": "Crasnovia Krasne", "awayTeam": "crasnovia krasne", "kickoffAt": "2027-03-17T17:00:00Z" }
 
-### Brak godziny rozpoczęcia → 400 Bad Request
+### Missing kickoff time → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
 { "homeTeam": "Crasnovia Krasne", "awayTeam": "Goście" }
 
-### Niepoprawny JSON → 400 Bad Request
+### Malformed JSON → 400 Bad Request
 POST {{host}}/api/matches
 Content-Type: application/json
 
 { "homeTeam": "Crasnovia Krasne",
 
-### Nieistniejący mecz → 404 Not Found
+### Missing match → 404 Not Found
 GET {{host}}/api/matches/00000000-0000-0000-0000-000000000000
 
-### Id, które nie jest UUID → 400 Bad Request
+### An id that is not a UUID → 400 Bad Request
 GET {{host}}/api/matches/abc
 
-### Za duża strona → 400 Bad Request
+### Page size too large → 400 Bad Request
 GET {{host}}/api/matches?size=1000
 
-### Koniec połowy w zakończonym meczu → 409 Conflict
+### Ending a half of a finished match → 409 Conflict
 POST {{host}}/api/matches/{{matchId}}/end-period
 
-### Gol po końcu meczu → 409 Conflict
+### A goal after full time → 409 Conflict
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
 { "id": "{{$random.uuid}}", "team": "HOME" }
 
-### To samo id gola z inną drużyną → 409 Conflict
+### The same goal id with another team → 409 Conflict
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
 { "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01", "team": "AWAY" }
 
-### Nieznana drużyna → 400 Bad Request
+### Unknown team → 400 Bad Request
 POST {{host}}/api/matches/{{matchId}}/events
 Content-Type: application/json
 
