@@ -11,14 +11,18 @@ data class Score(val home: Int, val away: Int) {
 
 /**
  * Calculates the score from the match events. A goal reversed by a [GoalReversal] does not count.
+ * An event repeated with identical content (e.g. a retried request) counts once.
  *
- * Events are stored only after validation, so an inconsistent list (reversing a missing goal,
- * reversing a goal twice, a reversal for the other team) means a bug in the system.
+ * Events are stored only after validation, so an inconsistent list (two different events with the same id,
+ * reversing a missing goal, reversing a goal twice, a reversal for the other team) means a bug in the system.
  * In that case we throw instead of silently showing a wrong score on the screen.
  */
 fun score(events: List<MatchEvent>): Score {
-    val goalsById = events.filterIsInstance<Goal>().associateBy { it.id }
-    val reversals = events.filterIsInstance<GoalReversal>()
+    val uniqueEvents = events.distinct()
+    checkEventIdsAreUnique(uniqueEvents)
+
+    val goalsById = uniqueEvents.filterIsInstance<Goal>().associateBy { it.id }
+    val reversals = uniqueEvents.filterIsInstance<GoalReversal>()
 
     reversals.forEach { reversal -> checkReversalMatchesGoal(reversal, goalsById[reversal.reversedGoalId]) }
     checkNoGoalReversedTwice(reversals)
@@ -30,6 +34,13 @@ fun score(events: List<MatchEvent>): Score {
         home = countedGoals.count { it.team == TeamSide.HOME },
         away = countedGoals.count { it.team == TeamSide.AWAY },
     )
+}
+
+private fun checkEventIdsAreUnique(events: List<MatchEvent>) {
+    val sharedIds = events.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys
+    if (sharedIds.isNotEmpty()) {
+        throw InconsistentMatchEventsException("Different events share the same id: ${sharedIds.joinToString()}")
+    }
 }
 
 private fun checkReversalMatchesGoal(reversal: GoalReversal, reversedGoal: Goal?) {

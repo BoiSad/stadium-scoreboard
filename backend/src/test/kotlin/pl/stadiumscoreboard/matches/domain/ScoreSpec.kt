@@ -43,6 +43,19 @@ class ScoreSpec : FunSpec({
         score(listOf(goal, goal)) shouldBe Score(home = 1, away = 0)
     }
 
+    test("the same reversal sent twice (same id) counts once") {
+        val goal = goal(HOME)
+        val reversal = reversalOf(goal)
+
+        score(listOf(goal, goal(AWAY), reversal, reversal)) shouldBe Score(home = 0, away = 1)
+    }
+
+    test("two different events with the same id mean inconsistent events") {
+        val sharedId = UUID.randomUUID()
+
+        shouldThrow<InconsistentMatchEventsException> { score(listOf(goal(HOME, sharedId), goal(AWAY, sharedId))) }
+    }
+
     test("reversing a missing goal means inconsistent events") {
         val events = listOf(goal(HOME), reversal(reversedGoalId = UUID.randomUUID(), team = HOME))
 
