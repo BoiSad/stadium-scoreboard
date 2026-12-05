@@ -4,11 +4,10 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
     }
-    // Repozytoria deklarujemy tylko tutaj, nie w modułach.
+    // Repositories are declared only here, never in individual projects.
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
 }
 
-include(
-    ":backend:common",
-    ":backend:app",
-)
+// A single backend module; features (matches, sponsors, ...) are separated by packages
+// and the boundaries between them are enforced by ArchitectureSpec.
+include(":backend")

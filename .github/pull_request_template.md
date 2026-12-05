@@ -1,29 +1,40 @@
 Closes #
 
-## Co zrobiłem
+## What I did
 
-<!-- Krótko: jakie zmiany i dlaczego. -->
+<!-- Briefly: what changed and why. -->
 
-## Jak to sprawdzić
+## How to verify
 
-<!-- Komendy i kroki, które reviewer może wykonać u siebie. -->
+<!-- Commands and steps the reviewer can run locally. -->
 
 ```bash
 ./gradlew build
 ```
 
-## Odpowiedzi na pytania na review
+## Screenshots
 
-<!-- Skopiuj pytania z sekcji etapu w README i odpowiedz na każde. -->
+<!--
+Proof that it works on your machine. Drag & drop images straight into this text field on GitHub.
+Replace each item below with a screenshot (or remove the ones that don't apply to this stage).
+-->
 
-## Czego nie jestem pewien
+- [ ] Test results in IntelliJ (all green, tree expanded)
+- [ ] Application running (e.g. `Started ScoreboardApplicationKt` in the Run window)
+- [ ] Other proof specific to this stage (HTTP responses, the screen in a browser, ...)
 
-<!-- Śmiało pisz, to nie jest egzamin. -->
+## Answers to the review questions
 
-## Zanim oznaczę PR jako gotowy
+<!-- Copy the questions from the stage section in the README and answer each one. -->
 
-- [ ] `./gradlew build` przechodzi lokalnie (od etapu z frontendem także `npm run build` i testy frontendu).
-- [ ] Nowa logika ma testy.
-- [ ] Brak zakomentowanego kodu, `println` i plików IDE w repo.
-- [ ] Nazwy klas, funkcji i zmiennych są czytelne bez komentarza.
-- [ ] Przejrzałem własny diff na GitHubie linijka po linijce.
+## What I'm not sure about
+
+<!-- Feel free to write — this is not an exam. -->
+
+## Before marking the PR as ready
+
+- [ ] `./gradlew build` passes locally (from the frontend stage on, also `npm run build` and frontend tests).
+- [ ] New logic has tests.
+- [ ] No commented-out code, `println` or IDE files in the repo.
+- [ ] Class, function and variable names are clear without comments.
+- [ ] I reviewed my own diff on GitHub line by line.

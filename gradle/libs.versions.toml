@@ -5,7 +5,7 @@ spring-boot = "4.2.0"
 kotest = "6.2.3"
 
 [libraries]
-# BOM Spring Boot ustala wersje bibliotek Springa, JUnit itd., więc niżej ich nie powtarzamy.
+# The Spring Boot BOM manages versions of Spring, JUnit etc., so they are not repeated below.
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
