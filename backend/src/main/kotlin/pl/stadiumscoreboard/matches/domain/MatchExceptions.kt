@@ -10,3 +10,7 @@ class IllegalStatusTransitionException(
 ) : DomainException("Cannot $action when the match is $currentStatus")
 
 class InconsistentMatchEventsException(message: String) : DomainException(message)
+
+class IllegalClockOperationException(message: String) : DomainException(message)
+
+class InvalidAddedTimeException(message: String) : DomainException(message)
