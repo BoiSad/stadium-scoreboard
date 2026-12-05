@@ -9,7 +9,6 @@ import pl.stadiumscoreboard.matches.application.MatchView
 import pl.stadiumscoreboard.matches.domain.Goal
 import pl.stadiumscoreboard.matches.domain.MatchMinute
 import pl.stadiumscoreboard.matches.domain.MatchStatus
-import pl.stadiumscoreboard.matches.domain.Period
 import pl.stadiumscoreboard.matches.domain.TeamSide
 import java.time.Instant
 import java.util.UUID
@@ -44,7 +43,7 @@ data class MatchResponse(
     val status: MatchStatus,
     val score: ScoreResponse,
     val clock: ClockResponse,
-    val addedMinutes: Map<Period, Int>,
+    val addedTime: AddedTimeResponse,
 ) {
     companion object {
         fun from(view: MatchView): MatchResponse {
@@ -63,13 +62,16 @@ data class MatchResponse(
                     elapsedSeconds = match.clock.elapsed(view.calculatedAt).inWholeSeconds,
                     calculatedAt = view.calculatedAt,
                 ),
-                addedMinutes = match.addedMinutes,
+                addedTime = AddedTimeResponse(match.addedTime.firstHalf, match.addedTime.secondHalf),
             )
         }
     }
 }
 
 data class ScoreResponse(val home: Int, val away: Int)
+
+/** Announced added time in minutes per half; `null` until announced. */
+data class AddedTimeResponse(val firstHalf: Int?, val secondHalf: Int?)
 
 data class ClockResponse(
     val running: Boolean,

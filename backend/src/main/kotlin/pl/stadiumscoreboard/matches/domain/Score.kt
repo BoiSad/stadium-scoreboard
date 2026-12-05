@@ -13,11 +13,13 @@ data class Score(val home: Int, val away: Int) {
  * Calculates the score from the match events. A goal reversed by a [GoalReversal] does not count.
  * An event repeated with identical content (e.g. a retried request) counts once.
  *
- * Events are stored only after validation, so an inconsistent list (two different events with the same id,
- * reversing a missing goal, reversing a goal twice, a reversal for the other team) means a bug in the system.
+ * Events are stored only after validation, so an inconsistent list (events from more than one match,
+ * two different events with the same id, reversing a missing goal, reversing a goal twice,
+ * a reversal for the other team) means a bug in the system.
  * In that case we throw instead of silently showing a wrong score on the screen.
  */
 fun score(events: List<MatchEvent>): Score {
+    checkAllEventsBelongToOneMatch(events)
     val uniqueEvents = events.distinct()
     checkEventIdsAreUnique(uniqueEvents)
 
@@ -34,6 +36,13 @@ fun score(events: List<MatchEvent>): Score {
         home = countedGoals.count { it.team == TeamSide.HOME },
         away = countedGoals.count { it.team == TeamSide.AWAY },
     )
+}
+
+private fun checkAllEventsBelongToOneMatch(events: List<MatchEvent>) {
+    val matchIds = events.map { it.matchId }.toSet()
+    if (matchIds.size > 1) {
+        throw InconsistentMatchEventsException("Events of different matches cannot be scored together: ${matchIds.joinToString()}")
+    }
 }
 
 private fun checkEventIdsAreUnique(events: List<MatchEvent>) {

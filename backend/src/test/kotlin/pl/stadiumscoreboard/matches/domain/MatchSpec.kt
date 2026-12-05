@@ -165,8 +165,7 @@ class MatchSpec : FunSpec({
 
     context("added time") {
         test("added time of the first half can be announced during the first half") {
-            aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, 3).addedMinutes shouldBe
-                mapOf(Period.FIRST_HALF to 3)
+            aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, 3).addedTime shouldBe AddedTime(firstHalf = 3)
         }
 
         test("announcing again overwrites the previous value") {
@@ -174,19 +173,19 @@ class MatchSpec : FunSpec({
                 .announceAddedTime(Period.FIRST_HALF, 2)
                 .announceAddedTime(Period.FIRST_HALF, 4)
 
-            match.addedMinutes[Period.FIRST_HALF] shouldBe 4
+            match.addedTime[Period.FIRST_HALF] shouldBe 4
         }
 
         test("added time of the first half is kept after it ends") {
             val match = aMatch(FIRST_HALF).announceAddedTime(Period.FIRST_HALF, 2).endPeriod(now)
 
-            match.addedMinutes[Period.FIRST_HALF] shouldBe 2
-            match.addedMinutes[Period.SECOND_HALF].shouldBeNull()
+            match.addedTime[Period.FIRST_HALF] shouldBe 2
+            match.addedTime[Period.SECOND_HALF].shouldBeNull()
         }
 
         test("the 0–15 minute range is accepted at its bounds") {
-            aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 0).addedMinutes[Period.SECOND_HALF] shouldBe 0
-            aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 15).addedMinutes[Period.SECOND_HALF] shouldBe 15
+            aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 0).addedTime[Period.SECOND_HALF] shouldBe 0
+            aMatch(SECOND_HALF).announceAddedTime(Period.SECOND_HALF, 15).addedTime[Period.SECOND_HALF] shouldBe 15
         }
 
         listOf(-1, 16).forEach { minutes ->

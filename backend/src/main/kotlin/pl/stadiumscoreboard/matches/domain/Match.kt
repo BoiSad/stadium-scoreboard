@@ -19,7 +19,7 @@ data class Match(
     val periodLength: Duration = DEFAULT_PERIOD_LENGTH,
     val status: MatchStatus = MatchStatus.SCHEDULED,
     val clock: MatchClock = MatchClock.STOPPED,
-    val addedMinutes: Map<Period, Int> = emptyMap(),
+    val addedTime: AddedTime = AddedTime.NONE,
 ) {
     init {
         if (homeTeam.isBlank() || awayTeam.isBlank()) {
@@ -34,7 +34,6 @@ data class Match(
         if (clock.running && !status.isInPlay) {
             throw InvalidMatchException("The clock cannot run when the match is $status")
         }
-        addedMinutes.values.forEach { checkAddedMinutesInRange(it) }
     }
 
     val currentPeriod: Period?
@@ -94,8 +93,7 @@ data class Match(
         if (currentPeriod != period) {
             throw IllegalStatusTransitionException(status, "announce added time for $period")
         }
-        checkAddedMinutesInRange(minutes)
-        return copy(addedMinutes = addedMinutes + (period to minutes))
+        return copy(addedTime = addedTime.with(period, minutes))
     }
 
     /** Creates a goal event. A goal is possible only during play; its minute comes from the match clock. */
@@ -110,12 +108,5 @@ data class Match(
 
     companion object {
         val DEFAULT_PERIOD_LENGTH: Duration = 45.minutes
-        val ADDED_MINUTES_RANGE: IntRange = 0..15
-
-        private fun checkAddedMinutesInRange(minutes: Int) {
-            if (minutes !in ADDED_MINUTES_RANGE) {
-                throw InvalidAddedTimeException("Added time must be within $ADDED_MINUTES_RANGE minutes, was: $minutes")
-            }
-        }
     }
 }
