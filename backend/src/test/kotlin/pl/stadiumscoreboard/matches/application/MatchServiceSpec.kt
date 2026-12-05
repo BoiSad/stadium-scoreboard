@@ -6,13 +6,18 @@ import io.kotest.matchers.shouldBe
 import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchEventRepository
 import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchRepository
 import pl.stadiumscoreboard.matches.domain.IllegalStatusTransitionException
+import pl.stadiumscoreboard.matches.domain.MatchEvent
 import pl.stadiumscoreboard.matches.domain.MatchMinute
 import pl.stadiumscoreboard.matches.domain.MatchStatus
 import pl.stadiumscoreboard.matches.domain.MutableClock
 import pl.stadiumscoreboard.matches.domain.Score
 import pl.stadiumscoreboard.matches.domain.TeamSide
 import java.time.Instant
+import java.util.Collections
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.minutes
 
 class MatchServiceSpec : FunSpec({
@@ -73,6 +78,30 @@ class MatchServiceSpec : FunSpec({
         val matchId = createMatch()
 
         shouldThrow<IllegalStatusTransitionException> { service.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME) }
+    }
+
+    test("ending a half waits for a goal that is being recorded at the same moment") {
+        val storedEvents = InMemoryMatchEventRepository()
+        val goalIsBeingSaved = CountDownLatch(1)
+        val order = Collections.synchronizedList(mutableListOf<String>())
+        val slowEvents = object : MatchEventRepository by storedEvents {
+            override fun saveIfAbsent(event: MatchEvent): MatchEvent? {
+                goalIsBeingSaved.countDown()
+                Thread.sleep(200)
+                return storedEvents.saveIfAbsent(event).also { order += "goal saved" }
+            }
+        }
+        val slowService = MatchService(InMemoryMatchRepository(), slowEvents, time)
+        val matchId = slowService.create("Crasnovia Krasne", "Goście", kickoff, 45.minutes).match.id
+        slowService.startPeriod(matchId)
+
+        val goalRequest = thread { slowService.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME) }
+        goalIsBeingSaved.await(5, TimeUnit.SECONDS) shouldBe true
+        slowService.endPeriod(matchId)
+        order += "half ended"
+        goalRequest.join()
+
+        order shouldBe listOf("goal saved", "half ended")
     }
 
     context("goal idempotency") {

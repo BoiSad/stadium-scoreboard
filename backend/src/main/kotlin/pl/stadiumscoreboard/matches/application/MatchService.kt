@@ -11,6 +11,7 @@ import pl.stadiumscoreboard.matches.domain.score
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
 /**
@@ -23,6 +24,7 @@ class MatchService(
     private val events: MatchEventRepository,
     private val clock: Clock,
 ) {
+    private val matchLocks = ConcurrentHashMap<UUID, Any>()
 
     fun create(homeTeam: String, awayTeam: String, kickoffAt: Instant, periodLength: Duration): MatchView {
         val match = Match(
@@ -50,20 +52,28 @@ class MatchService(
      * Records a goal with an `id` assigned by the client. Repeating the same request (e.g. after a dropped
      * connection or a double click) returns the previously stored goal instead of adding a second one.
      */
-    fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal {
+    fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal = exclusively(matchId) {
         val match = findMatch(matchId)
-        events.findById(eventId)?.let { existing -> return sameGoalOrConflict(existing, matchId, team) }
+        events.findById(eventId)?.let { existing -> return@exclusively sameGoalOrConflict(existing, matchId, team) }
 
         val goal = match.scoreGoal(eventId, team, clock.instant())
-        val existing = events.saveIfAbsent(goal) ?: return RecordedGoal(goal, created = true)
-        return sameGoalOrConflict(existing, matchId, team)
+        val existing = events.saveIfAbsent(goal) ?: return@exclusively RecordedGoal(goal, created = true)
+        sameGoalOrConflict(existing, matchId, team)
     }
 
-    private fun change(matchId: UUID, operation: (Match, Instant) -> Match): MatchView {
+    private fun change(matchId: UUID, operation: (Match, Instant) -> Match): MatchView = exclusively(matchId) {
         val now = clock.instant()
         val changed = operation(findMatch(matchId), now)
-        return view(matches.save(changed), now)
+        view(matches.save(changed), now)
     }
+
+    /**
+     * Runs read → check → write for one match as a single step, so e.g. a goal can't be stored using a stale
+     * "first half" status while another request is ending the half. Works within one application instance;
+     * with a database this becomes optimistic locking on the match version.
+     */
+    private fun <T> exclusively(matchId: UUID, operation: () -> T): T =
+        synchronized(matchLocks.computeIfAbsent(matchId) { Any() }) { operation() }
 
     private fun sameGoalOrConflict(existing: MatchEvent, matchId: UUID, team: TeamSide): RecordedGoal {
         if (existing is Goal && existing.matchId == matchId && existing.team == team) {
