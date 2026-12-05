@@ -18,9 +18,12 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
+import pl.stadiumscoreboard.display.application.ScoreboardHardware
+import pl.stadiumscoreboard.display.domain.ScoreboardState
 import pl.stadiumscoreboard.matches.domain.MutableClock
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,6 +34,19 @@ class TestClockConfiguration {
     @Bean
     @Primary
     fun testClock(): MutableClock = MutableClock(TEST_START)
+
+    @Bean
+    @Primary
+    fun recordingScoreboardHardware(): RecordingScoreboardHardware = RecordingScoreboardHardware()
+}
+
+/** Stands in for real scoreboard hardware and remembers every state it was sent. */
+class RecordingScoreboardHardware : ScoreboardHardware {
+    val published: MutableList<ScoreboardState> = CopyOnWriteArrayList()
+
+    override fun publish(state: ScoreboardState) {
+        published += state
+    }
 }
 
 /** Tests of the whole API: a real Spring context, HTTP requests through MockMvc, time controlled by the test. */
@@ -44,6 +60,9 @@ class MatchApiSpec : FunSpec() {
 
     @Autowired
     private lateinit var time: MutableClock
+
+    @Autowired
+    private lateinit var hardware: RecordingScoreboardHardware
 
     private val mockMvc: MockMvc by lazy { MockMvcBuilders.webAppContextSetup(context).build() }
 
@@ -183,6 +202,23 @@ class MatchApiSpec : FunSpec() {
                 jsonPath("$.status") { value("FIRST_HALF") }
                 jsonPath("$.score.home") { value(1) }
             }
+        }
+
+        test("after a goal the scoreboard hardware receives the new score") {
+            val matchId = createdMatchId()
+            mockMvc.post("/api/matches/$matchId/start-period")
+            time.advanceBy(12.minutes)
+
+            goal(matchId, UUID.randomUUID(), "HOME")
+
+            hardware.published.last() shouldBe ScoreboardState(
+                homeTeam = "Crasnovia Krasne",
+                awayTeam = "Goście",
+                homeScore = 1,
+                awayScore = 0,
+                clock = "12:00",
+                matchStatus = "FIRST_HALF",
+            )
         }
 
         context("match flow errors") {

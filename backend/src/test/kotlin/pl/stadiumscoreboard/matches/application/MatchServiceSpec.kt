@@ -3,8 +3,7 @@ package pl.stadiumscoreboard.matches.application
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
-import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchEventRepository
-import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchRepository
+import pl.stadiumscoreboard.matches.adapter.outbound.persistence.InMemoryMatchStore
 import pl.stadiumscoreboard.matches.domain.IllegalStatusTransitionException
 import pl.stadiumscoreboard.matches.domain.MatchEvent
 import pl.stadiumscoreboard.matches.domain.MatchMinute
@@ -25,10 +24,12 @@ class MatchServiceSpec : FunSpec({
     val kickoff = Instant.parse("2026-12-06T17:00:00Z")
     lateinit var time: MutableClock
     lateinit var service: MatchService
+    lateinit var publishedChanges: MutableList<MatchChanged>
 
     beforeTest {
         time = MutableClock(kickoff)
-        service = MatchService(InMemoryMatchRepository(), InMemoryMatchEventRepository(), time)
+        publishedChanges = mutableListOf()
+        service = MatchService(InMemoryMatchStore(), { publishedChanges += it }, time)
     }
 
     fun createMatch(kickoffAt: Instant = kickoff) =
@@ -81,17 +82,17 @@ class MatchServiceSpec : FunSpec({
     }
 
     test("ending a half waits for a goal that is being recorded at the same moment") {
-        val storedEvents = InMemoryMatchEventRepository()
+        val storedEvents = InMemoryMatchStore()
         val goalIsBeingSaved = CountDownLatch(1)
         val order = Collections.synchronizedList(mutableListOf<String>())
-        val slowEvents = object : MatchEventRepository by storedEvents {
-            override fun saveIfAbsent(event: MatchEvent): MatchEvent? {
+        val slowStore = object : MatchStore by storedEvents {
+            override fun saveEventIfAbsent(event: MatchEvent): MatchEvent? {
                 goalIsBeingSaved.countDown()
                 Thread.sleep(200)
-                return storedEvents.saveIfAbsent(event).also { order += "goal saved" }
+                return storedEvents.saveEventIfAbsent(event).also { order += "goal saved" }
             }
         }
-        val slowService = MatchService(InMemoryMatchRepository(), slowEvents, time)
+        val slowService = MatchService(slowStore, {}, time)
         val matchId = slowService.create("Crasnovia Krasne", "Goście", kickoff, 45.minutes).match.id
         slowService.startPeriod(matchId)
 
@@ -147,6 +148,35 @@ class MatchServiceSpec : FunSpec({
             service.recordGoal(firstMatch, eventId, TeamSide.HOME)
 
             shouldThrow<EventIdConflictException> { service.recordGoal(secondMatch, eventId, TeamSide.HOME) }
+        }
+    }
+
+    context("publishing changes") {
+        test("starting and ending a period and a new goal publish the new match state") {
+            val matchId = createMatch()
+
+            service.startPeriod(matchId)
+            service.recordGoal(matchId, UUID.randomUUID(), TeamSide.HOME)
+            service.endPeriod(matchId)
+
+            publishedChanges.map { it.view.match.status to it.view.score } shouldBe listOf(
+                MatchStatus.FIRST_HALF to Score.ZERO,
+                MatchStatus.FIRST_HALF to Score(home = 1, away = 0),
+                MatchStatus.HALF_TIME to Score(home = 1, away = 0),
+            )
+        }
+
+        test("a repeated goal and a read publish nothing") {
+            val matchId = createMatch()
+            service.startPeriod(matchId)
+            val eventId = UUID.randomUUID()
+            service.recordGoal(matchId, eventId, TeamSide.HOME)
+            publishedChanges.clear()
+
+            service.recordGoal(matchId, eventId, TeamSide.HOME)
+            service.get(matchId)
+
+            publishedChanges shouldBe emptyList()
         }
     }
 
