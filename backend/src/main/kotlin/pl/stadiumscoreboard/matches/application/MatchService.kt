@@ -11,7 +11,6 @@ import pl.stadiumscoreboard.matches.domain.score
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 
 /**
@@ -20,11 +19,10 @@ import kotlin.time.Duration
  */
 @Service
 class MatchService(
-    private val matches: MatchRepository,
-    private val events: MatchEventRepository,
+    private val store: MatchStore,
+    private val changes: MatchChangePublisher,
     private val clock: Clock,
 ) {
-    private val matchLocks = ConcurrentHashMap<UUID, Any>()
 
     fun create(homeTeam: String, awayTeam: String, kickoffAt: Instant, periodLength: Duration): MatchView {
         val match = Match(
@@ -34,46 +32,46 @@ class MatchService(
             kickoffAt = kickoffAt,
             periodLength = periodLength,
         )
-        return view(matches.save(match), clock.instant())
+        return view(store.save(match), clock.instant())
     }
 
     fun list(page: Int, size: Int): ResultPage<MatchView> {
         val now = clock.instant()
-        return matches.findPage(page, size).map { view(it, now) }
+        return store.findPage(page, size).map { view(it, now) }
     }
 
     fun get(matchId: UUID): MatchView = view(findMatch(matchId), clock.instant())
 
-    fun startPeriod(matchId: UUID): MatchView = change(matchId) { match, now -> match.startPeriod(now) }
+    fun startPeriod(matchId: UUID): MatchView =
+        change(matchId) { match, now -> match.startPeriod(now) }.also { changes.matchChanged(MatchChanged(it)) }
 
-    fun endPeriod(matchId: UUID): MatchView = change(matchId) { match, now -> match.endPeriod(now) }
+    fun endPeriod(matchId: UUID): MatchView =
+        change(matchId) { match, now -> match.endPeriod(now) }.also { changes.matchChanged(MatchChanged(it)) }
 
     /**
      * Records a goal with an `id` assigned by the client. Repeating the same request (e.g. after a dropped
      * connection or a double click) returns the previously stored goal instead of adding a second one.
      */
-    fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal = exclusively(matchId) {
+    fun recordGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal {
+        val recorded = storeGoal(matchId, eventId, team)
+        if (recorded.created) changes.matchChanged(MatchChanged(get(matchId)))
+        return recorded
+    }
+
+    private fun storeGoal(matchId: UUID, eventId: UUID, team: TeamSide): RecordedGoal = store.exclusively(matchId) {
         val match = findMatch(matchId)
-        events.findById(eventId)?.let { existing -> return@exclusively sameGoalOrConflict(existing, matchId, team) }
+        store.findEventById(eventId)?.let { existing -> return@exclusively sameGoalOrConflict(existing, matchId, team) }
 
         val goal = match.scoreGoal(eventId, team, clock.instant())
-        val existing = events.saveIfAbsent(goal) ?: return@exclusively RecordedGoal(goal, created = true)
+        val existing = store.saveEventIfAbsent(goal) ?: return@exclusively RecordedGoal(goal, created = true)
         sameGoalOrConflict(existing, matchId, team)
     }
 
-    private fun change(matchId: UUID, operation: (Match, Instant) -> Match): MatchView = exclusively(matchId) {
+    private fun change(matchId: UUID, operation: (Match, Instant) -> Match): MatchView = store.exclusively(matchId) {
         val now = clock.instant()
         val changed = operation(findMatch(matchId), now)
-        view(matches.save(changed), now)
+        view(store.save(changed), now)
     }
-
-    /**
-     * Runs read → check → write for one match as a single step, so e.g. a goal can't be stored using a stale
-     * "first half" status while another request is ending the half. Works within one application instance;
-     * with a database this becomes optimistic locking on the match version.
-     */
-    private fun <T> exclusively(matchId: UUID, operation: () -> T): T =
-        synchronized(matchLocks.computeIfAbsent(matchId) { Any() }) { operation() }
 
     private fun sameGoalOrConflict(existing: MatchEvent, matchId: UUID, team: TeamSide): RecordedGoal {
         if (existing is Goal && existing.matchId == matchId && existing.team == team) {
@@ -82,11 +80,11 @@ class MatchService(
         throw EventIdConflictException(existing.id)
     }
 
-    private fun findMatch(matchId: UUID): Match = matches.findById(matchId) ?: throw MatchNotFoundException(matchId)
+    private fun findMatch(matchId: UUID): Match = store.findById(matchId) ?: throw MatchNotFoundException(matchId)
 
     private fun view(match: Match, now: Instant) = MatchView(
         match = match,
-        score = score(events.findByMatchId(match.id)),
+        score = score(store.findEventsByMatchId(match.id)),
         displayTime = displayTime(match, now),
         calculatedAt = now,
     )
