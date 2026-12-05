@@ -1,5 +1,6 @@
 package pl.stadiumscoreboard.matches.domain
 
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
@@ -54,6 +55,41 @@ class DisplayTimeSpec : FunSpec({
         test("before the match") { displayTime(aMatch(MatchStatus.SCHEDULED), KICKOFF) shouldBe "00:00" }
         test("at half-time") { displayTime(aMatch(MatchStatus.HALF_TIME), KICKOFF) shouldBe "45:00" }
         test("after the match") { displayTime(aMatch(MatchStatus.FINISHED), KICKOFF) shouldBe "90:00" }
+    }
+
+    context("match minute (for events)") {
+        fun minuteInFirstHalfAfter(elapsed: Duration): MatchMinute {
+            val time = MutableClock(KICKOFF)
+            val match = aMatch().startPeriod(time.instant())
+            time.advanceBy(elapsed)
+            return matchMinute(match, time.instant())
+        }
+
+        fun minuteInSecondHalfAfter(elapsed: Duration): MatchMinute {
+            val time = MutableClock(KICKOFF)
+            val match = aMatch().startPeriod(time.instant()).endPeriod(time.instant()).startPeriod(time.instant())
+            time.advanceBy(elapsed)
+            return matchMinute(match, time.instant())
+        }
+
+        test("the first seconds are the 1st minute") { minuteInFirstHalfAfter(5.seconds) shouldBe MatchMinute(1) }
+        test("9:59 is the 10th minute") { minuteInFirstHalfAfter(9.minutes + 59.seconds) shouldBe MatchMinute(10) }
+        test("10:00 is already the 11th minute") { minuteInFirstHalfAfter(10.minutes) shouldBe MatchMinute(11) }
+        test("exactly 45:00 is still the 45th minute") { minuteInFirstHalfAfter(45.minutes) shouldBe MatchMinute(45) }
+        test("after 45:00 comes added time") {
+            minuteInFirstHalfAfter(45.minutes + 1.seconds) shouldBe MatchMinute(45, addedMinute = 1)
+        }
+        test("the start of the second half is the 46th minute") { minuteInSecondHalfAfter(Duration.ZERO) shouldBe MatchMinute(46) }
+        test("the end of regular time is the 90th minute") { minuteInSecondHalfAfter(45.minutes) shouldBe MatchMinute(90) }
+        test("added time of the second half") {
+            minuteInSecondHalfAfter(47.minutes + 10.seconds) shouldBe MatchMinute(90, addedMinute = 3)
+        }
+
+        listOf(MatchStatus.SCHEDULED, MatchStatus.HALF_TIME, MatchStatus.FINISHED).forEach { status ->
+            test("there is no match minute outside play ($status)") {
+                shouldThrow<IllegalStatusTransitionException> { matchMinute(aMatch(status), KICKOFF) }
+            }
+        }
     }
 
     test("a pause in added time freezes the displayed minute") {

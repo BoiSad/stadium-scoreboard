@@ -1,0 +1,125 @@
+### File for the IntelliJ HTTP Client: click ▶ next to a request to send it.
+### Start the application (ScoreboardApplication) first. Run the requests from top to bottom:
+### the first one stores the match id in {{matchId}} and the others use it.
+
+@host = http://localhost:8080
+
+### 1. Create a match → 201 Created, Location header
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{
+  "homeTeam": "Crasnovia Krasne",
+  "awayTeam": "Goście",
+  "kickoffAt": "2027-03-17T17:00:00Z"
+}
+
+> {%
+    client.global.set("matchId", response.body.id);
+    client.test("201 Created", () => client.assert(response.status === 201));
+%}
+
+### 2. Match details → 200, score 0:0, clock 00:00
+GET {{host}}/api/matches/{{matchId}}
+
+### 3. List of matches, page 0 of 20 → 200
+GET {{host}}/api/matches?page=0&size=20
+
+### 4. Kick off the first half → 200, status FIRST_HALF
+POST {{host}}/api/matches/{{matchId}}/start-period
+
+### 5. Home goal → 201 Created. A fixed id, to show idempotency in step 6.
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01",
+  "team": "HOME"
+}
+
+### 6. The same request again (e.g. a double click) → 200 OK, the goal is NOT duplicated
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01",
+  "team": "HOME"
+}
+
+### 7. Away goal with a random id → 201 Created
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{
+  "id": "{{$random.uuid}}",
+  "team": "AWAY"
+}
+
+### 8. End of the first half → 200, status HALF_TIME
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### 9. Kick off the second half → 200, status SECOND_HALF, clock from 45:00
+POST {{host}}/api/matches/{{matchId}}/start-period
+
+### 10. Full time → 200, status FINISHED, score 1:1
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### 11. Final state
+GET {{host}}/api/matches/{{matchId}}
+
+
+######################## Invalid requests: none of them returns 500 ########################
+
+### Blank team name → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": " ", "awayTeam": "Goście", "kickoffAt": "2027-03-17T17:00:00Z" }
+
+### A team plays against itself → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Crasnovia Krasne", "awayTeam": "crasnovia krasne", "kickoffAt": "2027-03-17T17:00:00Z" }
+
+### Missing kickoff time → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Crasnovia Krasne", "awayTeam": "Goście" }
+
+### Malformed JSON → 400 Bad Request
+POST {{host}}/api/matches
+Content-Type: application/json
+
+{ "homeTeam": "Crasnovia Krasne",
+
+### Missing match → 404 Not Found
+GET {{host}}/api/matches/00000000-0000-0000-0000-000000000000
+
+### An id that is not a UUID → 400 Bad Request
+GET {{host}}/api/matches/abc
+
+### Page size too large → 400 Bad Request
+GET {{host}}/api/matches?size=1000
+
+### Ending a half of a finished match → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/end-period
+
+### A goal after full time → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "{{$random.uuid}}", "team": "HOME" }
+
+### The same goal id with another team → 409 Conflict
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "6f1c1a52-3b55-4c5f-9a3e-0d2b6f0c1a01", "team": "AWAY" }
+
+### Unknown team → 400 Bad Request
+POST {{host}}/api/matches/{{matchId}}/events
+Content-Type: application/json
+
+{ "id": "{{$random.uuid}}", "team": "SPECTATORS" }

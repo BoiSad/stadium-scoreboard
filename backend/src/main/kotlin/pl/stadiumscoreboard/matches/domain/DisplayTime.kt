@@ -23,14 +23,35 @@ fun displayTime(match: Match, now: Instant): String {
     }
 }
 
-private fun periodTime(periodStart: Duration, periodLength: Duration, elapsed: Duration): String {
-    if (elapsed <= periodLength) {
-        return formatClock(periodStart + elapsed)
+/**
+ * The minute of the match in football notation, e.g. for a goal event: `1'` in the first minute,
+ * `45'` until the end of regular time of the first half, then `45+1'`, and from `46'` in the second half.
+ */
+fun matchMinute(match: Match, now: Instant): MatchMinute {
+    val periodStart = when (match.status) {
+        MatchStatus.FIRST_HALF -> Duration.ZERO
+        MatchStatus.SECOND_HALF -> match.periodLength
+        MatchStatus.SCHEDULED,
+        MatchStatus.HALF_TIME,
+        MatchStatus.FINISHED -> throw IllegalStatusTransitionException(match.status, "calculate the match minute")
     }
-    val regulationEndMinute = (periodStart + periodLength).inWholeMinutes
-    val addedMinute = (elapsed - periodLength).inWholeMinutes + 1
-    return "$regulationEndMinute+$addedMinute'"
+    val elapsed = match.clock.elapsed(now)
+    if (elapsed > match.periodLength) {
+        return addedTimeMinute(periodStart, match.periodLength, elapsed)
+    }
+    val regulationEndMinute = (periodStart + match.periodLength).inWholeMinutes.toInt()
+    val currentMinute = (periodStart + elapsed).inWholeMinutes.toInt() + 1
+    return MatchMinute(minOf(currentMinute, regulationEndMinute))
 }
+
+private fun periodTime(periodStart: Duration, periodLength: Duration, elapsed: Duration): String =
+    if (elapsed <= periodLength) formatClock(periodStart + elapsed)
+    else addedTimeMinute(periodStart, periodLength, elapsed).toString()
+
+private fun addedTimeMinute(periodStart: Duration, periodLength: Duration, elapsed: Duration) = MatchMinute(
+    minute = (periodStart + periodLength).inWholeMinutes.toInt(),
+    addedMinute = (elapsed - periodLength).inWholeMinutes.toInt() + 1,
+)
 
 private fun formatClock(time: Duration): String {
     val minutes = time.inWholeMinutes.toString().padStart(2, '0')

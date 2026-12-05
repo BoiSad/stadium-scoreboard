@@ -96,6 +96,12 @@ data class Match(
         return copy(addedTime = addedTime.with(period, minutes))
     }
 
+    /** Creates a goal event. A goal is possible only during play; its minute comes from the match clock. */
+    fun scoreGoal(eventId: UUID, team: TeamSide, now: Instant): Goal {
+        checkInPlay("score a goal")
+        return Goal(id = eventId, matchId = id, team = team, occurredAt = now, matchMinute = matchMinute(this, now))
+    }
+
     private fun checkInPlay(action: String) {
         if (!status.isInPlay) throw IllegalStatusTransitionException(status, action)
     }

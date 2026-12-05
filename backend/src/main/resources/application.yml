@@ -1,6 +1,13 @@
 spring:
   application:
     name: stadium-scoreboard
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  # The port can be changed with an environment variable, e.g. SERVER_PORT=9090.
+  port: ${SERVER_PORT:8080}
 
 management:
   endpoints:
